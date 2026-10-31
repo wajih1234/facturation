@@ -79,18 +79,16 @@ const generateInvoicePdf = (invoice, user, res) => {
   doc.text(money(invoice.totalTTC), 455, totalsY + 48, { width: 85, align: "right" });
 
   // PAYÉ mark (only if the invoice is paid)
-  if (invoice.isPaid) {
-    doc.save();
-    doc.rotate(-15, { origin: [125, 330] });
-    doc.lineWidth(3).rect(60, 305, 130, 50).stroke("#1A7F37");
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(30)
-      .fillColor("#1A7F37")
-      .text("PAYÉ", 60, 316, { width: 130, align: "center" });
-    doc.restore();
-    doc.fillColor("#000000");
-  }
+ doc.save();
+  doc.rotate(-15, { origin: [125, 330] });
+  doc.lineWidth(3).rect(60, 305, 130, 50).stroke("#1A7F37");
+  doc
+    .font("Helvetica-Bold")
+    .fontSize(30)
+    .fillColor("#1A7F37")
+    .text("PAYÉ", 60, 316, { width: 130, align: "center" });
+  doc.restore();
+  doc.fillColor("#000000");
 
   // Cachet (stamp) at the bottom right
   doc
