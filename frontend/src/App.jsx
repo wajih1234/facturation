@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
+import NouveauDocument from "./components/NouveauDocument";
 import AdminUsers from "./pages/AdminUsers";
 import Invoices from "./pages/Invoices";
 export default function App() {
@@ -20,6 +21,14 @@ export default function App() {
         element={
           <ProtectedRoute role="user">
              <Invoices />
+          </ProtectedRoute>
+        }
+      />
+       <Route
+        path="/invoices/nouveau"
+        element={
+          <ProtectedRoute role="user">
+            <NouveauDocument />
           </ProtectedRoute>
         }
       />

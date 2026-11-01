@@ -1,6 +1,18 @@
 const mongoose = require("mongoose");
 
-const round3 = (n) => Math.round(n * 1000) / 1000;
+const arrondir3 = (n) => Math.round(n * 1000) / 1000;
+
+const ligneSchema = new mongoose.Schema(
+  {
+    designation: { type: String, required: true, trim: true },
+    quantite: { type: Number, required: true, min: 0, default: 1 },
+    prixUnitaireHT: { type: Number, required: true, min: 0 },
+    remise: { type: Number, min: 0, max: 100, default: 0 }, // en %
+    tauxTVA: { type: Number, default: 19 }, // en %
+    totalHT: Number, // après remise, calculé par le serveur
+  },
+  { _id: false }
+);
 
 const invoiceSchema = new mongoose.Schema(
   {
@@ -9,7 +21,12 @@ const invoiceSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-    invoiceNumber: {
+    type: {
+      type: String,
+      enum: ["facture", "devis"],
+      default: "facture",
+    },
+    numero: {
       type: String,
       required: true,
       unique: true,
@@ -19,33 +36,33 @@ const invoiceSchema = new mongoose.Schema(
       required: true,
       default: Date.now,
     },
-    designation: {
-      type: String,
-      default: "Hébergement annuel",
+    lignes: {
+      type: [ligneSchema],
+      validate: [(v) => v.length > 0, "Au moins une ligne est requise"],
     },
-    amountHT: {
-      type: Number,
-      required: true,
-      min: 0,
-    },
-    tvaRate: {
-      type: Number,
-      default: 19,
-    },
-    tvaAmount: Number,
+    totalHT: Number,
+    totalTVA: Number,
     totalTTC: Number,
-    isPaid: {
-      type: Boolean,
-      default: false,
-    },
   },
   { timestamps: true }
 );
 
-// Calculate VAT and total automatically before saving
+// Le serveur calcule tous les montants avant l'enregistrement
 invoiceSchema.pre("validate", async function () {
-  this.tvaAmount = round3((this.amountHT * this.tvaRate) / 100);
-  this.totalTTC = round3(this.amountHT + this.tvaAmount);
+  let totalHT = 0;
+  let totalTVA = 0;
+
+  this.lignes.forEach((ligne) => {
+    const ligneHT =
+      ligne.quantite * ligne.prixUnitaireHT * (1 - ligne.remise / 100);
+    ligne.totalHT = arrondir3(ligneHT);
+    totalHT += ligne.totalHT;
+    totalTVA += (ligne.totalHT * ligne.tauxTVA) / 100;
+  });
+
+  this.totalHT = arrondir3(totalHT);
+  this.totalTVA = arrondir3(totalTVA);
+  this.totalTTC = arrondir3(totalHT + totalTVA);
 });
 
 module.exports = mongoose.model("Invoice", invoiceSchema);

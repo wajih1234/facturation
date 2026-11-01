@@ -1,54 +1,73 @@
 const Invoice = require("../models/Invoice");
 const generateInvoicePdf = require("../utils/generateInvoicePdf");
-// Builds numbers like FAC-2026-0001 (restarts each year)
-const generateInvoiceNumber = async (date) => {
-  const year = new Date(date).getFullYear();
-  const count = await Invoice.countDocuments({
+
+const PREFIXES = { facture: "FAC", devis: "DEV" };
+
+// Numéros du type FAC-2026-0001 ou DEV-2026-0001 (repart à 1 chaque année)
+const genererNumero = async (type, date) => {
+  const annee = new Date(date).getFullYear();
+  const nombre = await Invoice.countDocuments({
+    type,
     date: {
-      $gte: new Date(`${year}-01-01`),
-      $lt: new Date(`${year + 1}-01-01`),
+      $gte: new Date(`${annee}-01-01`),
+      $lt: new Date(`${annee + 1}-01-01`),
     },
   });
-  return `FAC-${year}-${String(count + 1).padStart(4, "0")}`;
+  return `${PREFIXES[type]}-${annee}-${String(nombre + 1).padStart(4, "0")}`;
 };
 
-// POST /api/invoices - create an invoice for the logged-in user
+// POST /api/invoices - créer une facture ou un devis
 exports.createInvoice = async (req, res) => {
   try {
-    const { date, amountHT, isPaid, designation } = req.body;
+    const { type = "facture", date, lignes } = req.body;
 
-    if (amountHT === undefined || Number(amountHT) <= 0) {
-      return res.status(400).json({ message: "A valid amount is required" });
+    if (!PREFIXES[type]) {
+      return res.status(400).json({ message: "Type de document invalide" });
+    }
+    if (!Array.isArray(lignes) || lignes.length === 0) {
+      return res.status(400).json({ message: "Ajoutez au moins une ligne" });
     }
 
-    const invoiceDate = date ? new Date(date) : new Date();
+    const dateDocument = date ? new Date(date) : new Date();
+
+    // On ne garde que les champs autorisés : les totaux sont calculés par le serveur
+    const lignesPropres = lignes.map((l) => ({
+      designation: l.designation,
+      quantite: Number(l.quantite),
+      prixUnitaireHT: Number(l.prixUnitaireHT),
+      remise: Number(l.remise) || 0,
+      tauxTVA: l.tauxTVA === undefined ? 19 : Number(l.tauxTVA),
+    }));
 
     const invoice = await Invoice.create({
       user: req.user._id,
-      invoiceNumber: await generateInvoiceNumber(invoiceDate),
-      date: invoiceDate,
-      amountHT: Number(amountHT),
-      isPaid: Boolean(isPaid),
-      designation: designation || "Hébergement annuel",
+      type,
+      numero: await genererNumero(type, dateDocument),
+      date: dateDocument,
+      lignes: lignesPropres,
     });
 
     res.status(201).json(invoice);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
+     console.error(error);
+    res.status(500).json({ message: "Erreur serveur" });
   }
 };
 
-// GET /api/invoices - history of the logged-in user
+// GET /api/invoices - historique de l'utilisateur connecté
 exports.getMyInvoices = async (req, res) => {
   try {
     const invoices = await Invoice.find({ user: req.user._id }).sort({ date: -1 });
     res.json(invoices);
   } catch (error) {
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ message: "Erreur serveur" });
   }
 };
 
-// GET /api/invoices/:id - one invoice (only if it belongs to the user)
+// GET /api/invoices/:id - un document (seulement s'il appartient à l'utilisateur)
 exports.getInvoice = async (req, res) => {
   try {
     const invoice = await Invoice.findOne({
@@ -56,14 +75,15 @@ exports.getInvoice = async (req, res) => {
       user: req.user._id,
     });
     if (!invoice) {
-      return res.status(404).json({ message: "Invoice not found" });
+      return res.status(404).json({ message: "Document introuvable" });
     }
     res.json(invoice);
   } catch (error) {
-    res.status(404).json({ message: "Invoice not found" });
+    res.status(404).json({ message: "Document introuvable" });
   }
 };
-// GET /api/invoices/:id/pdf - download the invoice as PDF
+
+// GET /api/invoices/:id/pdf - télécharger le document en PDF
 exports.downloadInvoicePdf = async (req, res) => {
   try {
     const invoice = await Invoice.findOne({
@@ -71,17 +91,17 @@ exports.downloadInvoicePdf = async (req, res) => {
       user: req.user._id,
     });
     if (!invoice) {
-      return res.status(404).json({ message: "Invoice not found" });
+      return res.status(404).json({ message: "Document introuvable" });
     }
 
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="${invoice.invoiceNumber}.pdf"`
+      `attachment; filename="${invoice.numero}.pdf"`
     );
 
     generateInvoicePdf(invoice, req.user, res);
   } catch (error) {
-    res.status(404).json({ message: "Invoice not found" });
+    res.status(404).json({ message: "Document introuvable" });
   }
 };
