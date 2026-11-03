@@ -19,13 +19,16 @@ const genererNumero = async (type, date) => {
 // POST /api/invoices - créer une facture ou un devis
 exports.createInvoice = async (req, res) => {
   try {
-    const { type = "facture", date, lignes } = req.body;
+    const { type , date,client, lignes } = req.body;
 
     if (!PREFIXES[type]) {
       return res.status(400).json({ message: "Type de document invalide" });
     }
     if (!Array.isArray(lignes) || lignes.length === 0) {
       return res.status(400).json({ message: "Ajoutez au moins une ligne" });
+    }
+    if (!client || !client.trim()) {
+      return res.status(400).json({ message: "Le nom du client est requis" });
     }
 
     const dateDocument = date ? new Date(date) : new Date();
@@ -42,6 +45,7 @@ exports.createInvoice = async (req, res) => {
     const invoice = await Invoice.create({
       user: req.user._id,
       type,
+      client:client,
       numero: await genererNumero(type, dateDocument),
       date: dateDocument,
       lignes: lignesPropres,

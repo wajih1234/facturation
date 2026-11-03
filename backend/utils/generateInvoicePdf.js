@@ -50,7 +50,7 @@ const generateInvoicePdf = (invoice, user, res) => {
 
   // Client
   doc.font("Helvetica-Bold").fontSize(11).text("Client", 50, 140);
-  doc.font("Helvetica").fontSize(10).text(user.email, 50, 156);
+  doc.font("Helvetica").fontSize(10).text(invoice.client || "-", 50, 156, { width: 300 });
 
   // Table header
   const tableTop = 200;
@@ -104,16 +104,7 @@ const generateInvoicePdf = (invoice, user, res) => {
 
   // PAYÉ mark (factures only)
   if (estFacture) {
-    doc.save();
-    doc.rotate(-15, { origin: [125, totalsY + 40] });
-    doc.lineWidth(3).rect(60, totalsY + 15, 130, 50).stroke("#1A7F37");
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(30)
-      .fillColor("#1A7F37")
-      .text("PAYÉ", 60, totalsY + 26, { width: 130, align: "center" });
-    doc.restore();
-    doc.fillColor("#000000");
+   
   }
 
   // Cachet (stamp) at the bottom right

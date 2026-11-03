@@ -26,6 +26,11 @@ const invoiceSchema = new mongoose.Schema(
       enum: ["facture", "devis"],
       default: "facture",
     },
+    client: {
+      type: String,
+      required: true,
+      trim: true,
+    },
     numero: {
       type: String,
       required: true,
@@ -44,6 +49,7 @@ const invoiceSchema = new mongoose.Schema(
     totalTVA: Number,
     totalTTC: Number,
   },
+  
   { timestamps: true }
 );
 

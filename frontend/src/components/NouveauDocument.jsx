@@ -15,12 +15,12 @@ const ligneVide = () => ({
 const montant = (n) => `${Number(n || 0).toFixed(3)} DT`;
 
 const champ =
-  "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200";
-
+  "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
 export default function NouveauDocument() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [type, setType] = useState("facture");
+    const [client, setClient] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [lignes, setLignes] = useState([ligneVide()]);
   const [erreur, setErreur] = useState("");
@@ -51,7 +51,7 @@ export default function NouveauDocument() {
     setErreur("");
     setChargement(true);
     try {
-      const { data } = await api.post("/invoices", { type, date, lignes });
+      const { data } = await api.post("/invoices", { type, client, date, lignes });
       await telechargerPdf(data);
       navigate("/invoices");
     } catch (err) {
@@ -70,7 +70,7 @@ export default function NouveauDocument() {
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-6 rounded-2xl bg-white p-6 shadow"
+            className="space-y-6 rounded-2xl border-2 border-slate-500 bg-white p-6 shadow-lg"
         >
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
@@ -90,11 +90,13 @@ export default function NouveauDocument() {
               <label className="mb-1 block text-sm font-medium text-slate-700">
                 Client
               </label>
-              <input
+               <input
                 type="text"
-                value={user?.email || ""}
-                readOnly
-                className={`${champ} bg-slate-50 text-slate-500`}
+                value={client}
+                onChange={(e) => setClient(e.target.value)}
+                placeholder="Nom du client"
+                required
+                className={champ}
               />
             </div>
             <div>
@@ -114,35 +116,35 @@ export default function NouveauDocument() {
           <div>
             <h2 className="mb-2 text-sm font-bold text-slate-900">Lignes</h2>
 
-            <div className="mb-1 hidden grid-cols-12 gap-2 text-xs text-slate-500 sm:grid">
-              <span className="col-span-4">Désignation</span>
-              <span className="col-span-1">Qté</span>
-              <span className="col-span-2">PU HT</span>
-              <span className="col-span-2">Remise %</span>
-              <span className="col-span-2">TVA %</span>
+           <div className="mb-1 hidden grid-cols-12 gap-2 text-xs text-slate-500 sm:grid">
+            <span className="col-span-3">Désignation</span>
+              <span className="col-span-2">Qté</span>
+             <span className="col-span-2">PU HT</span>
+             <span className="col-span-2">Remise %</span>
+             <span className="col-span-2">TVA %</span>
               <span className="col-span-1"></span>
-            </div>
+               </div>
 
             <div className="space-y-2">
               {lignes.map((l, i) => (
                 <div key={i} className="grid grid-cols-12 gap-2">
-                  <input
-                    type="text"
-                    placeholder="Désignation"
-                    value={l.designation}
-                    onChange={(e) => modifierLigne(i, "designation", e.target.value)}
-                    required
-                    className={`${champ} col-span-12 sm:col-span-4`}
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={l.quantite}
-                    onChange={(e) => modifierLigne(i, "quantite", e.target.value)}
-                    required
-                    className={`${champ} col-span-3 sm:col-span-1`}
-                  />
+                <input
+  type="text"
+  placeholder="Désignation"
+  value={l.designation}
+  onChange={(e) => modifierLigne(i, "designation", e.target.value)}
+  required
+  className={`${champ} col-span-12 sm:col-span-3`}
+/>
+<input
+  type="number"
+  min="0"
+  step="any"
+  value={l.quantite}
+  onChange={(e) => modifierLigne(i, "quantite", e.target.value)}
+  required
+  className={`${champ} col-span-4 sm:col-span-2`}
+/>
                   <input
                     type="number"
                     min="0"
@@ -176,8 +178,7 @@ export default function NouveauDocument() {
                     type="button"
                     onClick={() => supprimerLigne(i)}
                     disabled={lignes.length === 1}
-                    className="col-span-3 rounded-lg border border-red-200 text-sm text-red-600 hover:bg-red-50 disabled:opacity-30 sm:col-span-1"
-                  >
+className="col-span-4 rounded-lg border-2 border-red-400 text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-30 sm:col-span-1"                  >
                     ✕
                   </button>
                 </div>
@@ -187,7 +188,7 @@ export default function NouveauDocument() {
             <button
               type="button"
               onClick={ajouterLigne}
-              className="mt-3 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="mt-3 rounded-lg border border-2 border-slate-500 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
             >
               + Ajouter une ligne
             </button>
@@ -218,7 +219,7 @@ export default function NouveauDocument() {
             <button
               type="button"
               onClick={() => navigate("/invoices")}
-              className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-lg border-2 border-slate-500 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
             >
               Annuler
             </button>
