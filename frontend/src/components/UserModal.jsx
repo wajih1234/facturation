@@ -68,10 +68,10 @@ export default function UserModal({ user, onClose, onSubmit }) {
               onChange={(e) => setTypeUtilisateur(e.target.value)}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
             >
-              <option value="A">A</option>
-              <option value="B">B</option>
-              <option value="C">C</option>
-              <option value="D">D</option>
+              <option value="A">Factures et devis</option>
+              <option value="B">Articles</option>
+              <option value="C">Transferts</option>
+              <option value="D">Prêts</option>
             </select>
           </div>
           {error && (
