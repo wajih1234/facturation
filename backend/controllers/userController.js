@@ -1,5 +1,5 @@
 const User = require("../models/User");
-
+const TYPES_UTILISATEUR = ["A", "B", "C", "D"];
 // GET /api/users - list all users
 exports.getUsers = async (req, res) => {
   try {
@@ -15,10 +15,13 @@ exports.getUsers = async (req, res) => {
 // POST /api/users - create a user
 exports.createUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, typeUtilisateur } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ message: "Email and password are required" });
+    }
+    if (typeUtilisateur && !TYPES_UTILISATEUR.includes(typeUtilisateur)) {
+      return res.status(400).json({ message: "Type d'utilisateur invalide" });
     }
 
     const exists = await User.findOne({ email: email.toLowerCase().trim() });
@@ -26,8 +29,19 @@ exports.createUser = async (req, res) => {
       return res.status(400).json({ message: "This email is already used" });
     }
 
-    const user = await User.create({ email, password, role: "user" });
-    res.status(201).json({ id: user._id, email: user.email, role: user.role });
+    const user = await User.create({ 
+       email,
+      password,
+      role: "user",
+      typeUtilisateur,
+    
+    });
+    res.status(201).json({ 
+      id: user._id,
+      email: user.email,
+      role: user.role,
+      typeUtilisateur: user.typeUtilisateur,
+       });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -41,12 +55,22 @@ exports.updateUser = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const { email, password } = req.body;
+    const { email, password , typeUtilisateur} = req.body;
+    if (typeUtilisateur && !TYPES_UTILISATEUR.includes(typeUtilisateur)) {
+      return res.status(400).json({ message: "Type d'utilisateur invalide" });
+    }
     if (email) user.email = email;
     if (password) user.password = password;
+    if (typeUtilisateur) user.typeUtilisateur = typeUtilisateur;
+
 
     await user.save();
-    res.json({ id: user._id, email: user.email, role: user.role });
+    res.json({
+      id: user._id,
+      email: user.email,
+      role: user.role,
+      typeUtilisateur: user.typeUtilisateur,
+        });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

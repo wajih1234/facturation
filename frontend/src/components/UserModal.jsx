@@ -4,6 +4,7 @@ export default function UserModal({ user, onClose, onSubmit }) {
   const isEdit = Boolean(user);
   const [email, setEmail] = useState(user?.email || "");
   const [password, setPassword] = useState("");
+  const [typeUtilisateur, setTypeUtilisateur] = useState(user?.typeUtilisateur || "A");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -12,7 +13,7 @@ export default function UserModal({ user, onClose, onSubmit }) {
     setError("");
     setLoading(true);
     try {
-      const body = { email };
+      const body = { email, typeUtilisateur};
       if (password) body.password = password;
       await onSubmit(body);
       onClose();
@@ -58,7 +59,21 @@ export default function UserModal({ user, onClose, onSubmit }) {
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
             />
           </div>
-
+           <div>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Type d'utilisateur
+            </label>
+            <select
+              value={typeUtilisateur}
+              onChange={(e) => setTypeUtilisateur(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+            >
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+            </select>
+          </div>
           {error && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
               {error}

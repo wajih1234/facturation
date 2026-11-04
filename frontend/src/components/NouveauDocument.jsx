@@ -70,7 +70,7 @@ export default function NouveauDocument() {
 
         <form
           onSubmit={handleSubmit}
-            className="space-y-6 rounded-2xl border-2 border-slate-500 bg-white p-6 shadow-lg"
+  className="space-y-6 rounded-2xl border-2 border-slate-600 bg-slate-100 p-6 shadow-lg"
         >
           <div className="grid gap-4 sm:grid-cols-3">
             <div>

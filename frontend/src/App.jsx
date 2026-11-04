@@ -2,8 +2,16 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NouveauDocument from "./components/NouveauDocument";
+import NouvelArticle from "./components/NouvelArticle";
 import AdminUsers from "./pages/AdminUsers";
 import Invoices from "./pages/Invoices";
+import Articles from "./pages/Articles";
+import Transferts from "./pages/Transferts";
+import Prets from "./pages/Prets";
+import NouveauTransfert from "./components/NouveauTransfert";
+import NouveauPret from "./components/NouveauPret";
+
+
 export default function App() {
   return (
     <Routes>
@@ -12,26 +20,68 @@ export default function App() {
         path="/admin"
         element={
           <ProtectedRoute role="admin">
-                       <AdminUsers />
+            <AdminUsers />
           </ProtectedRoute>
         }
       />
       <Route
         path="/invoices"
         element={
-          <ProtectedRoute role="user">
-             <Invoices />
+          <ProtectedRoute role="user" type="A">
+            <Invoices />
           </ProtectedRoute>
         }
       />
-       <Route
+      <Route
         path="/invoices/nouveau"
         element={
-          <ProtectedRoute role="user">
+          <ProtectedRoute role="user" type="A">
             <NouveauDocument />
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/articles"
+        element={
+          <ProtectedRoute role="user" type="B">
+            <Articles />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/articles/nouveau"
+        element={
+          <ProtectedRoute role="user" type="B">
+            <NouvelArticle />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/bientot"
+        element={
+          <ProtectedRoute role="user">
+            <h2 className="p-6">Bientôt disponible</h2>
+          </ProtectedRoute>
+        }
+      />
+
+<Route path="/transferts" 
+element={<ProtectedRoute role="user" type="C">
+<Transferts />
+</ProtectedRoute>} />
+<Route path="/transferts/nouveau" 
+element={<ProtectedRoute role="user" type="C"> 
+<NouveauTransfert />
+</ProtectedRoute>} />
+<Route path="/prets"
+ element={<ProtectedRoute role="user" type="D">
+ <Prets />
+ </ProtectedRoute>} />
+<Route path="/prets/nouveau" 
+element={<ProtectedRoute role="user" type="D">
+<NouveauPret />
+</ProtectedRoute>} />
+
       <Route path="*" element={<Navigate to="/login" />} />
     </Routes>
   );

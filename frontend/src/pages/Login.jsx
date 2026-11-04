@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-
+import { pageAccueil } from "../utils/pageAccueil";
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -16,7 +16,7 @@ export default function Login() {
     setLoading(true);
     try {
       const user = await login(email, password);
-      navigate(user.role === "admin" ? "/admin" : "/invoices");
+      navigate(pageAccueil(user));
     } catch (err) {
       setError(err.response?.data?.message || "Erreur de connexion");
     } finally {

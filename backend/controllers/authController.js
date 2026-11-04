@@ -11,7 +11,7 @@ exports.login = async (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ message: "Email and password are required" });
+      return res.status(400).json({ message: "Email ou mot de passe incorrect" });
     }
 
     const user = await User.findOne({ email: email.toLowerCase().trim() });
@@ -22,7 +22,12 @@ exports.login = async (req, res) => {
 
     res.json({
       token: generateToken(user),
-      user: { id: user._id, email: user.email, role: user.role },
+      user: { 
+        id: user._id,
+         email: user.email, 
+        role: user.role,
+        typeUtilisateur: user.typeUtilisateur,
+       },
     });
   } catch (error) {
     res.status(500).json({ message: "Server error" });

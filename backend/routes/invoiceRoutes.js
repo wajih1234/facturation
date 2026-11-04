@@ -6,11 +6,11 @@ const {
 downloadInvoicePdf,
 } = require("../controllers/invoiceController");
 const { protect } = require("../middleware/authMiddleware");
-
+const verifierType = require("../middleware/verifierType");
 const router = express.Router();
 
 // Every route below requires a valid token
-router.use(protect);
+router.use(protect,verifierType("A"));
 
 router.get("/", getMyInvoices);
 router.post("/", createInvoice);

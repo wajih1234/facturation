@@ -1,0 +1,82 @@
+const mongoose = require("mongoose");
+const Stock = require("../models/Stock");
+const Pret = require("../models/Pret");
+
+// POST /prets : l'article sort du stock
+exports.createPret = async (req, res) => {
+  try {
+    const { article, emplacement, quantite, emprunteur, dateRetourPrevue } = req.body;
+    const qte = Number(quantite);
+
+    if (![article, emplacement].every((id) => mongoose.isValidObjectId(id))) {
+      return res.status(400).json({ message: "Article ou emplacement invalide" });
+    }
+    if (!emprunteur || !emprunteur.trim()) {
+      return res.status(400).json({ message: "L'emprunteur est requis" });
+    }
+    if (!Number.isInteger(qte) || qte < 1) {
+      return res.status(400).json({ message: "La quantité doit être un entier positif" });
+    }
+
+    const retrait = await Stock.findOneAndUpdate(
+      { article, emplacement, quantite: { $gte: qte } },
+      { $inc: { quantite: -qte } }
+    );
+    if (!retrait) return res.status(400).json({ message: "Stock insuffisant" });
+
+    try {
+      const pret = await Pret.create({
+        article, emplacement, quantite: qte,
+        emprunteur: emprunteur.trim(),
+        dateRetourPrevue: dateRetourPrevue || undefined,
+        user: req.user._id,
+      });
+      res.status(201).json(pret);
+    } catch (err) {
+      await Stock.updateOne({ _id: retrait._id }, { $inc: { quantite: qte } });
+      throw err;
+    }
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+};
+
+// GET /prets
+exports.getPrets = async (req, res) => {
+  try {
+    const prets = await Pret.find()
+      .sort({ createdAt: -1 })
+      .populate("article", "code designation")
+      .populate("emplacement", "nom")
+      .lean();
+    res.json(prets);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+};
+
+// PATCH /prets/:id/retour : l'article revient en stock
+exports.retourPret = async (req, res) => {
+  try {
+    // ne passe à "rendu" que si le prêt est encore en cours (évite le double retour)
+    const pret = await Pret.findOneAndUpdate(
+      { _id: req.params.id, statut: "en_cours" },
+      { statut: "rendu", dateRetour: new Date() },
+      { new: true }
+    );
+    if (!pret) {
+      return res.status(400).json({ message: "Prêt introuvable ou déjà rendu" });
+    }
+    await Stock.findOneAndUpdate(
+      { article: pret.article, emplacement: pret.emplacement },
+      { $inc: { quantite: pret.quantite } },
+      { upsert: true }
+    );
+    res.json(pret);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+};
