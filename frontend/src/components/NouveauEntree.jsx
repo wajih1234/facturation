@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/api";
 
@@ -13,7 +13,20 @@ export default function NouveauEntree() {
   const [quantite, setQuantite] = useState(1);
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
+  const [articles, setArticles] = useState([]);
 
+  // On charge les articles existants pour proposer leurs codes
+  useEffect(() => {
+    const charger = async () => {
+      try {
+        const { data } = await api.get("/entrees");
+        setArticles(data);
+      } catch (err) {
+        setErreur(err.response?.data?.message || "Erreur de chargement des articles");
+      }
+    };
+    charger();
+  }, []);
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErreur("");
@@ -46,6 +59,7 @@ export default function NouveauEntree() {
             <input
               type="text"
               value={code}
+              list="codes-articles"
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="Ex : ART001"
               pattern="[A-Za-z0-9]+"
@@ -53,6 +67,14 @@ export default function NouveauEntree() {
               required
               className={champ}
             />
+            <datalist id="codes-articles">
+              {articles.map((a) => (
+                <option key={a._id} value={a.code}>
+                  {a.designation}
+                </option>
+              ))}
+            </datalist>
+                        <p className="mt-1 text-xs text-slate-500">{articles.length} articles chargés</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

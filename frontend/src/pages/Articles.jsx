@@ -27,6 +27,16 @@ export default function Articles() {
     };
     charger();
   }, []);
+    const handleSupprimer = async (a) => {
+    if (!window.confirm(`Supprimer l'article ${a.code} (${a.designation}) et son stock ?`)) return;
+    setErreur("");
+    try {
+      await api.delete(`/articles/${a._id}`);
+      setArticles((prev) => prev.filter((x) => x._id !== a._id));
+    } catch (err) {
+      setErreur(err.response?.data?.message || "Erreur lors de la suppression");
+    }
+  };
 
   const terme = recherche.trim().toLowerCase();
   const articlesFiltres = articles.filter(
@@ -88,6 +98,7 @@ export default function Articles() {
                   <th className="px-6 py-3 text-right font-semibold">Prix vente HT</th>
                   <th className="px-6 py-3 text-right font-semibold">TVA</th>
                   <th className="px-6 py-3 text-right font-semibold">Stock</th>
+                  <th className="px-6 py-3 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -116,6 +127,14 @@ export default function Articles() {
                       >
                         {a.quantite}
                       </span>
+                    </td>
+                                        <td className="px-6 py-4 text-right">
+                      <button
+                        onClick={() => handleSupprimer(a)}
+                        className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                      >
+                        Supprimer
+                      </button>
                     </td>
                   </tr>
                 ))}

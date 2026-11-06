@@ -57,3 +57,21 @@ exports.getArticles = async (req, res) => {
     res.status(500).json({ message: "Erreur serveur" });
   }
 };
+// DELETE /api/articles/:id - supprimer un article et ses lignes de stock
+exports.deleteArticle = async (req, res) => {
+  try {
+    const article = await Article.findById(req.params.id);
+    if (!article) {
+      return res.status(404).json({ message: "Article introuvable" });
+    }
+
+    // On supprime d'abord son stock, puis l'article
+    await Stock.deleteMany({ article: article._id });
+    await article.deleteOne();
+
+    res.json({ message: "Article supprimé" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+};
