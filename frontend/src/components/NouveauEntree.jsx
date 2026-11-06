@@ -9,7 +9,6 @@ const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 export default function NouveauEntree() {
   const navigate = useNavigate();
   const [code, setCode] = useState("");
-  const [designation, setDesignation] = useState("");
   const [prixAchat, setPrixAchat] = useState("");
   const [quantite, setQuantite] = useState(1);
   const [erreur, setErreur] = useState("");
@@ -22,7 +21,6 @@ export default function NouveauEntree() {
     try {
       await api.post("/entrees", {
         code: code.trim().toUpperCase(),
-        designation: designation.trim(),
         prixAchat: Number(prixAchat),
         quantite: Number(quantite),
       });
@@ -43,31 +41,18 @@ export default function NouveauEntree() {
           onSubmit={handleSubmit}
           className="space-y-6 rounded-2xl border-2 border-slate-600 bg-slate-100 p-6 shadow-lg"
         >
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className={etiquette}>Code</label>
-              <input
-                type="text"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="Ex : ART001"
-                pattern="[A-Za-z0-9]+"
-                title="Lettres et chiffres uniquement"
-                required
-                className={champ}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className={etiquette}>Désignation</label>
-              <input
-                type="text"
-                value={designation}
-                onChange={(e) => setDesignation(e.target.value)}
-                placeholder="Désignation de l'article"
-                required
-                className={champ}
-              />
-            </div>
+          <div>
+            <label className={etiquette}>Code article</label>
+            <input
+              type="text"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder="Ex : ART001"
+              pattern="[A-Za-z0-9]+"
+              title="Lettres et chiffres uniquement"
+              required
+              className={champ}
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
