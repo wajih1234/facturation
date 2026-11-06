@@ -4,16 +4,30 @@ export default function UserModal({ user, onClose, onSubmit }) {
   const isEdit = Boolean(user);
   const [email, setEmail] = useState(user?.email || "");
   const [password, setPassword] = useState("");
-  const [typeUtilisateur, setTypeUtilisateur] = useState(user?.typeUtilisateur || "A");
+  const [typesUtilisateur, setTypesUtilisateur] = useState(user?.typesUtilisateur || ["A"]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
+  const TYPES = [
+  { valeur: "A", libelle: "Factures et devis" },
+  { valeur: "B", libelle: "Articles" },
+  { valeur: "C", libelle: "Transferts" },
+  { valeur: "D", libelle: "Prêts" },
+];
+const basculerType = (valeur) =>
+    setTypesUtilisateur((prev) =>
+      prev.includes(valeur) ? prev.filter((t) => t !== valeur) : [...prev, valeur]
+    );
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      const body = { email, typeUtilisateur};
+     if (typesUtilisateur.length === 0) {
+        setError("Choisis au moins un type d'utilisateur");
+        setLoading(false);
+        return;
+      }
+      const body = { email, typesUtilisateur };
       if (password) body.password = password;
       await onSubmit(body);
       onClose();
@@ -59,20 +73,23 @@ export default function UserModal({ user, onClose, onSubmit }) {
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
             />
           </div>
-           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Type d'utilisateur
+            <div>
+            <label className="mb-2 block text-sm font-medium text-slate-700">
+              Types d'utilisateur
             </label>
-            <select
-              value={typeUtilisateur}
-              onChange={(e) => setTypeUtilisateur(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-            >
-              <option value="A">Factures et devis</option>
-              <option value="B">Articles</option>
-              <option value="C">Transferts</option>
-              <option value="D">Prêts</option>
-            </select>
+            <div className="space-y-2">
+              {TYPES.map((t) => (
+                <label key={t.valeur} className="flex items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={typesUtilisateur.includes(t.valeur)}
+                    onChange={() => basculerType(t.valeur)}
+                    className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                  />
+                  {t.libelle}
+                </label>
+              ))}
+            </div>
           </div>
           {error && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">

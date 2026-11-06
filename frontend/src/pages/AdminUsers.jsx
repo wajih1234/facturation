@@ -77,6 +77,7 @@ export default function AdminUsers() {
               <thead className="bg-slate-100 text-slate-600">
                 <tr>
                   <th className="px-6 py-3 font-semibold">Email</th>
+                  <th className="px-6 py-3 font-semibold">Types</th>
                   <th className="px-6 py-3 font-semibold">Créé le</th>
                   <th className="px-6 py-3 text-right font-semibold">Actions</th>
                 </tr>
@@ -85,6 +86,18 @@ export default function AdminUsers() {
                 {users.map((u) => (
                   <tr key={u._id} className="border-t border-slate-100">
                     <td className="px-6 py-4 text-slate-900">{u.email}</td>
+                                        <td className="px-6 py-4">
+                      <div className="flex gap-1">
+                        {(u.typesUtilisateur || []).map((t) => (
+                          <span
+                            key={t}
+                            className="rounded bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
                     <td className="px-6 py-4 text-slate-500">
                       {new Date(u.createdAt).toLocaleDateString("fr-FR")}
                     </td>

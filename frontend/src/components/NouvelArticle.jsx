@@ -16,7 +16,7 @@ export default function NouvelArticle() {
     prixAchat: 0,
     prixVente: 0,
     tauxTVA: 19,
-    quantite: 0,
+    
   });
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
@@ -42,7 +42,7 @@ export default function NouvelArticle() {
         prixAchat: Number(form.prixAchat),
         prixVente: Number(form.prixVente),
         tauxTVA: Number(form.tauxTVA),
-        quantite: Number(form.quantite),
+       
       });
       navigate("/articles");
     } catch (err) {
@@ -129,20 +129,7 @@ export default function NouvelArticle() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className={etiquette}>Quantité en stock</label>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={form.quantite}
-                onChange={(e) => modifier("quantite", e.target.value)}
-                required
-                className={champ}
-              />
-            </div>
-          </div>
+          
 
           <div className="ml-auto max-w-xs space-y-1 text-right text-sm">
             <p className="text-slate-600">Marge HT {marge.toFixed(3)} DT</p>

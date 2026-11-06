@@ -20,10 +20,13 @@ const userSchema = new mongoose.Schema(
       enum: ["admin", "user"],
       default: "user",
     },
-      typeUtilisateur: {
-      type: String,
-      enum: ["A", "B", "C", "D"],
-      default: "A",
+      typesUtilisateur: {
+      type: [{ type: String, enum: ["A", "B", "C", "D"] }],
+      default: ["A"],
+      validate: {
+        validator: (liste) => liste.length > 0,
+        message: "Au moins un type d'utilisateur est requis",
+      },
     },
   },
   { timestamps: true }

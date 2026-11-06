@@ -5,7 +5,7 @@ const Emplacement = require("../models/Emplacement");
 // POST /api/articles - ajouter un article avec sa quantité en stock
 exports.createArticle = async (req, res) => {
   try {
-    const { code, designation, prixAchat, prixVente, tauxTVA, quantite } =
+    const { code, designation, prixAchat, prixVente, tauxTVA } =
       req.body;
 
     if (!code || !designation) {
@@ -13,11 +13,7 @@ exports.createArticle = async (req, res) => {
         .status(400)
         .json({ message: "Le code et la désignation sont requis" });
     }
-    if (quantite === undefined || quantite === "" || Number(quantite) < 0) {
-      return res
-        .status(400)
-        .json({ message: "La quantité en stock est requise" });
-    }
+    
 
     const article = await Article.create({
       code,
@@ -28,17 +24,8 @@ exports.createArticle = async (req, res) => {
     });
 
     try {
-      const principal = await Emplacement.findOneAndUpdate(
-  { nom: "Dépôt principal" },
-  { nom: "Dépôt principal" },
-  { upsert: true, new: true }
-);
-const stock = await Stock.create({
-  article: article._id,
-  emplacement: principal._id,
-  quantite: Number(quantite),
-});
-      res.status(201).json({ ...article.toObject(), quantite: stock.quantite });
+    
+          res.status(201).json(article);
     } catch (err) {
       // Si le stock échoue, on annule l'article pour ne pas en laisser un sans stock
       await Article.findByIdAndDelete(article._id);

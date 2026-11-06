@@ -11,7 +11,7 @@ export default function ProtectedRoute({ children, role, type }) {
 
   // Mauvais rôle ou mauvais type : on renvoie vers sa propre page
   if (role && user.role !== role) return <Navigate to={pageAccueil(user)} />;
-  if (type && user.typeUtilisateur !== type) {
+  if (type && !(user.typesUtilisateur || []).includes(type)) {
     return <Navigate to={pageAccueil(user)} />;
   }
 
