@@ -8,9 +8,10 @@ import Invoices from "./pages/Invoices";
 import Articles from "./pages/Articles";
 import Transferts from "./pages/Transferts";
 import Prets from "./pages/Prets";
+import Entrees from "./pages/Entrees";
 import NouveauTransfert from "./components/NouveauTransfert";
 import NouveauPret from "./components/NouveauPret";
-
+import NouveauEntree from "./components/NouveauEntree";
 
 export default function App() {
   return (
@@ -64,23 +65,54 @@ export default function App() {
           </ProtectedRoute>
         }
       />
-
-<Route path="/transferts" 
-element={<ProtectedRoute role="user" type="C">
-<Transferts />
-</ProtectedRoute>} />
-<Route path="/transferts/nouveau" 
-element={<ProtectedRoute role="user" type="C"> 
-<NouveauTransfert />
-</ProtectedRoute>} />
-<Route path="/prets"
- element={<ProtectedRoute role="user" type="D">
- <Prets />
- </ProtectedRoute>} />
-<Route path="/prets/nouveau" 
-element={<ProtectedRoute role="user" type="D">
-<NouveauPret />
-</ProtectedRoute>} />
+      <Route
+        path="/transferts"
+        element={
+          <ProtectedRoute role="user" type="C">
+            <Transferts />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/transferts/nouveau"
+        element={
+          <ProtectedRoute role="user" type="C">
+            <NouveauTransfert />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/prets"
+        element={
+          <ProtectedRoute role="user" type="D">
+            <Prets />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/prets/nouveau"
+        element={
+          <ProtectedRoute role="user" type="D">
+            <NouveauPret />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/entrees"
+        element={
+          <ProtectedRoute role="user" type="E">
+            <Entrees />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/entrees/nouveau"
+        element={
+          <ProtectedRoute role="user" type="E">
+            <NouveauEntree />
+          </ProtectedRoute>
+        }
+      />
 
       <Route path="*" element={<Navigate to="/login" />} />
     </Routes>

@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema(
       default: "user",
     },
       typesUtilisateur: {
-      type: [{ type: String, enum: ["A", "B", "C", "D"] }],
+      type: [{ type: String, enum: ["A", "B", "C", "D", "E"] }],
       default: ["A"],
       validate: {
         validator: (liste) => liste.length > 0,

@@ -1,0 +1,125 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../api/api";
+
+const champ =
+  "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
+const etiquette = "mb-1 block text-sm font-medium text-slate-700";
+
+export default function NouveauEntree() {
+  const navigate = useNavigate();
+  const [code, setCode] = useState("");
+  const [designation, setDesignation] = useState("");
+  const [prixAchat, setPrixAchat] = useState("");
+  const [quantite, setQuantite] = useState(1);
+  const [erreur, setErreur] = useState("");
+  const [chargement, setChargement] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErreur("");
+    setChargement(true);
+    try {
+      await api.post("/entrees", {
+        code: code.trim().toUpperCase(),
+        designation: designation.trim(),
+        prixAchat: Number(prixAchat),
+        quantite: Number(quantite),
+      });
+      navigate("/entrees");
+    } catch (err) {
+      setErreur(err.response?.data?.message || "Une erreur est survenue");
+    } finally {
+      setChargement(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-3xl px-6 py-8">
+        <h1 className="mb-6 text-2xl font-bold text-slate-900">Nouvelle entrée</h1>
+
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-6 rounded-2xl border-2 border-slate-600 bg-slate-100 p-6 shadow-lg"
+        >
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className={etiquette}>Code</label>
+              <input
+                type="text"
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="Ex : ART001"
+                pattern="[A-Za-z0-9]+"
+                title="Lettres et chiffres uniquement"
+                required
+                className={champ}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={etiquette}>Désignation</label>
+              <input
+                type="text"
+                value={designation}
+                onChange={(e) => setDesignation(e.target.value)}
+                placeholder="Désignation de l'article"
+                required
+                className={champ}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={etiquette}>Prix d'achat (HT)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.001"
+                value={prixAchat}
+                onChange={(e) => setPrixAchat(e.target.value)}
+                placeholder="0.000"
+                required
+                className={champ}
+              />
+            </div>
+            <div>
+              <label className={etiquette}>Quantité</label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={quantite}
+                onChange={(e) => setQuantite(e.target.value)}
+                required
+                className={champ}
+              />
+            </div>
+          </div>
+
+          {erreur && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erreur}</p>
+          )}
+
+          <div className="flex gap-3">
+            <button
+              type="submit"
+              disabled={chargement}
+              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {chargement ? "Enregistrement..." : "Enregistrer l'entrée"}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/entrees")}
+              className="rounded-lg border-2 border-slate-500 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Annuler
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

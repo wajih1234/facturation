@@ -12,6 +12,7 @@ export default function UserModal({ user, onClose, onSubmit }) {
   { valeur: "B", libelle: "Articles" },
   { valeur: "C", libelle: "Transferts" },
   { valeur: "D", libelle: "Prêts" },
+  { valeur: "E", libelle: "Entrées" },
 ];
 const basculerType = (valeur) =>
     setTypesUtilisateur((prev) =>

@@ -1,5 +1,5 @@
 const User = require("../models/User");
-const TYPES_UTILISATEUR = ["A", "B", "C", "D"];
+const TYPES_UTILISATEUR = ["A", "B", "C", "D", "E"];
 // Une liste valide : non vide, et chaque élément est A, B, C ou D
 const typesValides = (liste) =>
   Array.isArray(liste) &&

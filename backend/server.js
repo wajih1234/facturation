@@ -14,6 +14,7 @@ app.use("/api/users", require("./routes/userRoutes"));
 app.use("/api/invoices", require("./routes/invoiceRoutes"));
 app.use("/api/articles", require("./routes/articleRoutes"));
 app.use("/api/transferts", require("./routes/transferts"));
+app.use("/api/entrees", require("./routes/entrerRoutes"));
 app.use("/api/prets", require("./routes/prets"));
 app.get("/", (req, res) => {
   res.send("API is running");

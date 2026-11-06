@@ -3,6 +3,7 @@ const INTERFACES = [
   { type: "B", chemin: "/articles", libelle: "Articles" },
   { type: "C", chemin: "/transferts", libelle: "Transferts" },
   { type: "D", chemin: "/prets", libelle: "Prêts" },
+  { type: "E", chemin: "/entrees", libelle: "Entrées" },
 ];
 
 // Les interfaces auxquelles l'utilisateur a accès, dans l'ordre A, B, C, D
