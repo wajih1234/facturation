@@ -1,184 +1,97 @@
-# 🧾 Facturation
 
-A web application to digitize invoices for a company. An admin manages user accounts, and each user can create invoices, browse their history and download every invoice as a PDF.
 
-Built with the **MERN stack** (MongoDB, Express, React, Node.js).
-
----
-
-## ✨ Features
-
-### Admin
-- Secure login
-- List of all users
-- Create a user (email + password), then give the credentials to the user
-- Edit a user's email or password
-- Delete a user
-
-### User
-- Login with the credentials given by the admin
-- Invoice history with the number, date, designation, amount HT and total TTC
-- Create a new invoice (date, designation, amount) with a live preview of the 19% VAT and the total TTC
-- Download any invoice as a PDF (company logo, stamp and a "PAYÉ" mark)
-- Logout
-
-### Security
-- No public signup: only the admin creates accounts
-- Passwords hashed with bcrypt
-- JWT authentication (1-day token)
-- Role-based access (`admin` / `user`) enforced on the backend
-- A user can only read and download their own invoices
-- VAT and total are calculated by the server, never trusted from the client
-
----
-
-## 🛠️ Tech stack
-
-| Layer | Technology |
-|-------|------------|
-| Frontend | React (Vite), React Router, Axios, Tailwind CSS |
-| Backend | Node.js, Express |
-| Database | MongoDB (Mongoose) |
-| Auth | JWT, bcryptjs |
-| PDF | PDFKit |
-
----
-
-## 📁 Project structure
-
+# Facturation
+ 
+A web application for managing invoices, quotes and stock, built for an industrial client. Each user has one or more account types that decide which screens they can use.
+ 
+## What it does
+ 
+### Accounts and access
+ 
+- Login with JWT. There are two roles: **admin** and **user**.
+- The admin creates, edits and deletes user accounts and ticks any combination of types (A, B, C, D) for each user, for example A + B + D.
+- A user with several types lands on the first of their screens and switches to the others with buttons in the top bar. Users with a single type see no buttons.
+- Access is enforced twice: by protected routes in the frontend and by a type-check middleware in the backend, which lets a request through if the user has at least one of the allowed types.
+### Type A: invoices and quotes
+ 
+- Create invoices and quotes with lines (quantity, unit price excl. tax, discount, VAT per line) and automatic totals.
+- Download documents as PDF and browse the history.
+### Type B: articles
+ 
+- Create an article with a code (letters and digits only, unique, forced to uppercase), a designation, a purchase price excl. tax, a sale price excl. tax and a VAT rate (0, 7, 13 or 19 %). The stock quantity is not entered when the article is created.
+- List articles with a search by code or designation and a stock badge (red at zero, green otherwise).
+- Delete an article together with its stock lines.
+### Stock entries
+ 
+- Record goods received: choose an existing article code (suggestions show each code with its designation), then enter the purchase price and the quantity.
+- The quantity is added to the stock of the default location, "Dépôt principal", and the article's purchase price is updated as a weighted average.
+### Type C: transfers between locations
+ 
+- Stock is kept per article and per location.
+- Create locations and move a quantity from one location to another. A transfer is refused if the source stock is insufficient, and it is undone if something fails midway.
+- Browse the transfer history.
+### Type D: loans
+ 
+- Lend an item with a borrower, a quantity and an expected return date. The item leaves the stock.
+- Mark a loan as returned to put the item back in stock. A loan cannot be returned twice.
+## Access summary
+ 
+| Type | Screen | Route |
+| --- | --- | --- |
+| Admin | User management | `/admin` |
+| A | Invoices and quotes | `/invoices` |
+| B | Articles | `/articles` |
+| C | Transfers | `/transferts` |
+| D | Loans | `/prets` |
+ 
+## Tech stack
+ 
+- **Backend:** Node.js, Express, MongoDB with Mongoose, JWT, bcryptjs, pdfkit
+- **Frontend:** React, React Router, Tailwind CSS
+## Project structure
+ 
 ```
-facturation-app/
-├── backend/
-│   ├── assets/              # logo.png and cachet.png (company logo and stamp)
-│   ├── config/db.js         # MongoDB connection
-│   ├── controllers/         # auth, users, invoices logic
-│   ├── middleware/          # protect (login check) and adminOnly
-│   ├── models/              # User and Invoice schemas
-│   ├── routes/              # API routes
-│   ├── utils/               # PDF generator
-│   ├── seedAdmin.js         # creates the first admin account
-│   └── server.js
-└── frontend/
-    └── src/
-        ├── api/             # configured Axios instance
-        ├── components/      # Navbar, ProtectedRoute, modals
-        ├── context/         # AuthContext (login / logout)
-        └── pages/           # Login, AdminUsers, Invoices
+backend/
+  controllers/   request handling for each module
+  middleware/    authentication and account-type check
+  models/        Mongoose models (users, articles, stock, locations, transfers, loans, documents)
+  routes/        API routes
+frontend/
+  src/
+    components/  forms, navbar, protected routes
+    pages/       list pages for each module
+    context/     authentication context
+    utils/       home page and allowed-screens logic
 ```
-
----
-
-## 🚀 Run it locally
-
-### Prerequisites
-
-- Node.js 18+
-- MongoDB running locally (for example with MongoDB Compass)
-
-### 1. Clone the repo
-
+ 
+## Getting started
+ 
+Prerequisites: Node.js and a MongoDB database (local or Atlas).
+ 
+1. Create a `.env` file in `backend/`:
+```
+   MONGO_URI=mongodb://localhost:27017/<database>
+   JWT_SECRET=<a long random string>
+```
+ 
+2. Install and start the backend:
 ```bash
-git clone https://github.com/wajih1234/facturation.git
-cd facturation
+   cd backend
+   npm install
+   npm run dev
 ```
-
-### 2. Backend
-
+ 
+3. Install and start the frontend in a second terminal:
 ```bash
-cd backend
-npm install
+   cd frontend
+   npm install
+   npm run dev
 ```
-
-Create a `backend/.env` file:
-
-
-
-Create the first admin account (run it once):
-
-```bash
-node seedAdmin.js
-```
-
-Start the server:
-
-```bash
-npm run dev
-```
-
-The API runs on http://localhost:5000.
-
-### 3. Frontend
-
-In a second terminal:
-
-```bash
-cd frontend
-npm install
-```
-
-Create a `frontend/.env` file:
-
-```
-VITE_API_URL=http://localhost:5000
-```
-
-Start the app:
-
-```bash
-npm run dev
-```
-
-Open http://localhost:5173 and log in with the admin account you created.
-
-### 4. Logo and stamp
-
-Put the company's images in `backend/assets/` with these exact names:
-
-- `logo.png`
-- `cachet.png`
-
-If they are missing, the PDF shows a dashed placeholder box instead.
-
----
-
-## 🔌 API endpoints
-
-| Method | Endpoint | Access | Description |
-|--------|----------|--------|-------------|
-| `POST` | `/api/auth/login` | Public | Log in, returns a token and the user |
-| `GET` | `/api/users` | Admin | List users |
-| `POST` | `/api/users` | Admin | Create a user |
-| `PUT` | `/api/users/:id` | Admin | Update a user's email or password |
-| `DELETE` | `/api/users/:id` | Admin | Delete a user |
-| `GET` | `/api/invoices` | User | List my invoices |
-| `POST` | `/api/invoices` | User | Create an invoice |
-| `GET` | `/api/invoices/:id` | User | Get one of my invoices |
-| `GET` | `/api/invoices/:id/pdf` | User | Download an invoice as PDF |
-
-Protected routes need the header `Authorization: Bearer <token>`.
-
----
-
-## 🧮 How an invoice is calculated
-
-The user enters the amount before tax (HT). The server computes:
-
-- VAT = amount HT × 19%
-- Total TTC = amount HT + VAT
-
-Amounts are rounded to 3 decimals (Tunisian dinar). Invoice numbers are generated automatically, like `FAC-2026-0001`, and restart each year.
-
----
-
-## 🗺️ Possible next steps
-
-- Deployment (backend, frontend and a cloud MongoDB database)
-- Company details and client name on the invoice
-- Search and filters in the invoice history
-- Password change by the user
-
----
-
-## 👤 Author
-
-**Zoro** ([@wajih1234](https://github.com/wajih1234))
+ 
+## Still to do
+ 
+- Edit an existing article.
+- Link invoices to articles and decrement the stock when an invoice is created.
+- Alert for overdue loans and a history per article.
+- Add the client's logo and stamp to the PDF documents.
+- Deployment (MongoDB Atlas, backend, frontend).
