@@ -14,6 +14,8 @@ export default function NouveauEntree() {
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
   const [articles, setArticles] = useState([]);
+  const [emplacements, setEmplacements] = useState([]);
+  const [emplacement, setEmplacement] = useState(""); // vide = Dépôt principal
 
   // On charge les articles existants pour proposer leurs codes
   useEffect(() => {
@@ -27,6 +29,19 @@ export default function NouveauEntree() {
     };
     charger();
   }, []);
+
+    // On charge les emplacements pour laisser le choix (facultatif)
+  useEffect(() => {
+    const chargerEmplacements = async () => {
+      try {
+        const { data } = await api.get("/emplacements");
+        setEmplacements(data);
+      } catch {
+        // si la liste n'est pas disponible, l'entrée ira dans le Dépôt principal
+      }
+    };
+    chargerEmplacements();
+  }, []);
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErreur("");
@@ -36,6 +51,7 @@ export default function NouveauEntree() {
         code: code.trim().toUpperCase(),
         prixAchat: Number(prixAchat),
         quantite: Number(quantite),
+        emplacement: emplacement || undefined,
       });
       navigate("/entrees");
     } catch (err) {
@@ -74,9 +90,26 @@ export default function NouveauEntree() {
                 </option>
               ))}
             </datalist>
-                        <p className="mt-1 text-xs text-slate-500">{articles.length} articles chargés</p>
           </div>
-
+                      <div>
+            <label className={etiquette}>Emplacement</label>
+            <input
+              type="text"
+              list="liste-emplacements"
+              value={emplacement}
+              onChange={(e) => setEmplacement(e.target.value)}
+              placeholder="Dépôt principal (par défaut)"
+              className={champ}
+            />
+            <datalist id="liste-emplacements">
+              {emplacements.map((e) => (
+                <option key={e._id} value={e.nom} />
+              ))}
+            </datalist>
+            <p className="mt-1 text-xs text-slate-500">
+              Laisse vide pour le Dépôt principal. Un nouveau nom crée l'emplacement.
+            </p>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={etiquette}>Prix d'achat (HT)</label>

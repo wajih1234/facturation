@@ -1,6 +1,7 @@
 const Article = require("../models/Article");
 const Stock = require("../models/Stock");
 const Emplacement = require("../models/Emplacement");
+const mongoose = require("mongoose");
 // GET /entrees : articles with their stock, most recently updated first
 exports.getEntrees = async (req, res) => {
   try {
@@ -30,7 +31,7 @@ exports.createEntree = async (req, res) => {
     if (!Number.isInteger(quantite) || quantite < 1) {
       return res.status(400).json({ message: "La quantité doit être un entier positif" });
     }
-
+    const nomEmplacement = (req.body.emplacement || "").trim() || "Dépôt principal";
     const article = await Article.findOne({ code });
     if (!article) {
       return res
@@ -43,16 +44,18 @@ exports.createEntree = async (req, res) => {
     const ancienneQte = lignes.reduce((somme, l) => somme + l.quantite, 0);
 
     // La quantité va dans le stock seulement
-    const depot = await Emplacement.findOne({ nom: "Dépôt principal" });
-    if (!depot) {
-      return res.status(500).json({ message: "Emplacement « Dépôt principal » introuvable" });
+   let lieu = await Emplacement.findOne({ nom: nomEmplacement }).collation({
+      locale: "fr",
+      strength: 1,
+    });
+    if (!lieu) {
+      lieu = await Emplacement.create({ nom: nomEmplacement });
     }
     await Stock.findOneAndUpdate(
-      { article: article._id, emplacement: depot._id },
+      { article: article._id, emplacement: lieu._id },
       { $inc: { quantite } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
-
     // Prix d'achat : même calcul qu'avant (moyenne pondérée)
     const nouveauPrix =
       (article.prixAchat * ancienneQte + prixAchat * quantite) /
