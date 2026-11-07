@@ -6,6 +6,8 @@ import { telechargerPdf } from "../api/telechargerPdf";
 
 const TAUX_TVA = [0, 7, 13, 19];
 const ligneVide = () => ({
+  article: "",
+  emplacement: "",
   designation: "",
   quantite: 1,
   prixUnitaireHT: 0,
@@ -25,17 +27,23 @@ export default function NouveauDocument() {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [lignes, setLignes] = useState([ligneVide()]);
   const [articles, setArticles] = useState([]);
+  const [stocks, setStocks] = useState([]);
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
 
-  // Load the articles used for suggestions
+  const estFacture = type === "facture";
+
+  // Articles (suggestions) and stock lines (emplacements)
   useEffect(() => {
     const charger = async () => {
       try {
-        const { data } = await api.get("/invoices/articles");
-        setArticles(data);
+        const [a, s] = await Promise.all([
+          api.get("/invoices/articles"),
+          api.get("/invoices/stocks"),
+        ]);
+        setArticles(a.data);
+        setStocks(s.data);
       } catch (err) {
-        // not blocking: the user can still type the designation by hand
         console.error(err);
       }
     };
@@ -48,8 +56,7 @@ export default function NouveauDocument() {
     );
   };
 
-  // When the designation (or an article code) matches an article,
-  // fill in the price and the VAT rate automatically
+  // Matching article: fills in price, VAT and the emplacement if there is only one
   const choisirDesignation = (index, valeur) => {
     const texte = valeur.trim();
     const article = articles.find(
@@ -58,22 +65,33 @@ export default function NouveauDocument() {
     setLignes((prev) =>
       prev.map((l, i) => {
         if (i !== index) return l;
-        if (!article) return { ...l, designation: valeur };
+        if (!article) return { ...l, designation: valeur, article: "", emplacement: "" };
+        const emps = stocks.filter((s) => s.article._id === article._id);
         return {
           ...l,
           designation: article.designation,
+          article: article._id,
           prixUnitaireHT: article.prixVente,
           tauxTVA: article.tauxTVA,
+          emplacement: estFacture && emps.length === 1 ? emps[0].emplacement._id : "",
         };
       })
     );
+  };
+
+  // When switching type, clear the emplacements if it becomes a devis
+  const changerType = (nouveauType) => {
+    setType(nouveauType);
+    if (nouveauType === "devis") {
+      setLignes((prev) => prev.map((l) => ({ ...l, emplacement: "" })));
+    }
   };
 
   const ajouterLigne = () => setLignes((prev) => [...prev, ligneVide()]);
   const supprimerLigne = (index) =>
     setLignes((prev) => prev.filter((_, i) => i !== index));
 
-  // Aperçu des totaux (le serveur recalcule tout à l'enregistrement)
+  // Totals preview (the server recalculates everything on save)
   let totalHT = 0;
   let totalTVA = 0;
   lignes.forEach((l) => {
@@ -89,7 +107,16 @@ export default function NouveauDocument() {
     setErreur("");
     setChargement(true);
     try {
-      const { data } = await api.post("/invoices", { type, client, date, lignes });
+      // a devis never sends an emplacement
+      const lignesEnvoyees = estFacture
+        ? lignes
+        : lignes.map((l) => ({ ...l, emplacement: "" }));
+      const { data } = await api.post("/invoices", {
+        type,
+        client,
+        date,
+        lignes: lignesEnvoyees,
+      });
       await telechargerPdf(data);
       navigate("/invoices");
     } catch (err) {
@@ -101,7 +128,7 @@ export default function NouveauDocument() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-5xl px-6 py-8">
+      <div className="mx-auto max-w-6xl px-6 py-8">
         <h1 className="mb-6 text-2xl font-bold text-slate-900">Nouveau document</h1>
 
         <form
@@ -113,7 +140,7 @@ export default function NouveauDocument() {
               <label className="mb-1 block text-sm font-medium text-slate-700">Type</label>
               <select
                 value={type}
-                onChange={(e) => setType(e.target.value)}
+                onChange={(e) => changerType(e.target.value)}
                 className={champ}
               >
                 <option value="facture">Facture</option>
@@ -147,74 +174,99 @@ export default function NouveauDocument() {
             <h2 className="mb-2 text-sm font-bold text-slate-900">Lignes</h2>
 
             <div className="mb-1 hidden grid-cols-12 gap-2 text-xs text-slate-500 sm:grid">
-              <span className="col-span-3">Désignation</span>
-              <span className="col-span-2">Qté</span>
+              <span className={estFacture ? "col-span-3" : "col-span-5"}>Désignation</span>
+              {estFacture && <span className="col-span-2">Emplacement</span>}
+              <span className="col-span-1">Qté</span>
               <span className="col-span-2">PU HT</span>
-              <span className="col-span-2">Remise %</span>
+              <span className="col-span-1">Remise %</span>
               <span className="col-span-2">TVA %</span>
               <span className="col-span-1"></span>
             </div>
 
             <div className="space-y-2">
-              {lignes.map((l, i) => (
-                <div key={i} className="grid grid-cols-12 gap-2">
-                  <input
-                    type="text"
-                    list="liste-articles"
-                    placeholder="Désignation ou code"
-                    value={l.designation}
-                    onChange={(e) => choisirDesignation(i, e.target.value)}
-                    required
-                    className={`${champ} col-span-12 sm:col-span-3`}
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={l.quantite}
-                    onChange={(e) => modifierLigne(i, "quantite", e.target.value)}
-                    required
-                    className={`${champ} col-span-4 sm:col-span-2`}
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.001"
-                    value={l.prixUnitaireHT}
-                    onChange={(e) => modifierLigne(i, "prixUnitaireHT", e.target.value)}
-                    required
-                    className={`${champ} col-span-4 sm:col-span-2`}
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="any"
-                    value={l.remise}
-                    onChange={(e) => modifierLigne(i, "remise", e.target.value)}
-                    className={`${champ} col-span-3 sm:col-span-2`}
-                  />
-                  <select
-                    value={l.tauxTVA}
-                    onChange={(e) => modifierLigne(i, "tauxTVA", e.target.value)}
-                    className={`${champ} col-span-9 sm:col-span-2`}
-                  >
-                    {TAUX_TVA.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => supprimerLigne(i)}
-                    disabled={lignes.length === 1}
-                    className="col-span-4 rounded-lg border-2 border-red-400 text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-30 sm:col-span-1"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
+              {lignes.map((l, i) => {
+                const empsDispo = stocks.filter((s) => s.article._id === l.article);
+                const stockLigne = empsDispo.find((s) => s.emplacement._id === l.emplacement);
+
+                return (
+                  <div key={i} className="grid grid-cols-12 gap-2">
+                    <input
+                      type="text"
+                      list="liste-articles"
+                      placeholder="Désignation ou code"
+                      value={l.designation}
+                      onChange={(e) => choisirDesignation(i, e.target.value)}
+                      required
+                      className={`${champ} col-span-12 ${
+                        estFacture ? "sm:col-span-3" : "sm:col-span-5"
+                      }`}
+                    />
+                    {estFacture && (
+                      <select
+                        value={l.emplacement}
+                        onChange={(e) => modifierLigne(i, "emplacement", e.target.value)}
+                        required
+                        disabled={!l.article}
+                        className={`${champ} col-span-12 sm:col-span-2`}
+                      >
+                        <option value="">{l.article ? "Choisir..." : "—"}</option>
+                        {empsDispo.map((s) => (
+                          <option key={s._id} value={s.emplacement._id}>
+                            {s.emplacement.nom} ({s.quantite})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <input
+                      type="number"
+                      min="1"
+                      max={estFacture ? stockLigne?.quantite : undefined}
+                      step="1"
+                      value={l.quantite}
+                      onChange={(e) => modifierLigne(i, "quantite", e.target.value)}
+                      required
+                      className={`${champ} col-span-4 sm:col-span-1`}
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={l.prixUnitaireHT}
+                      onChange={(e) => modifierLigne(i, "prixUnitaireHT", e.target.value)}
+                      required
+                      className={`${champ} col-span-4 sm:col-span-2`}
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="any"
+                      value={l.remise}
+                      onChange={(e) => modifierLigne(i, "remise", e.target.value)}
+                      className={`${champ} col-span-4 sm:col-span-1`}
+                    />
+                    <select
+                      value={l.tauxTVA}
+                      onChange={(e) => modifierLigne(i, "tauxTVA", e.target.value)}
+                      className={`${champ} col-span-8 sm:col-span-2`}
+                    >
+                      {TAUX_TVA.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => supprimerLigne(i)}
+                      disabled={lignes.length === 1}
+                      className="col-span-4 rounded-lg border-2 border-red-400 text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-30 sm:col-span-1"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                );
+              })}
             </div>
 
             <button

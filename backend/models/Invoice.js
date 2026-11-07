@@ -4,6 +4,8 @@ const arrondir3 = (n) => Math.round(n * 1000) / 1000;
 
 const ligneSchema = new mongoose.Schema(
   {
+    article: { type: mongoose.Schema.Types.ObjectId, ref: "Article" },
+    emplacement: { type: mongoose.Schema.Types.ObjectId, ref: "Emplacement" },
     designation: { type: String, required: true, trim: true },
     quantite: { type: Number, required: true, min: 0, default: 1 },
     prixUnitaireHT: { type: Number, required: true, min: 0 },
@@ -49,7 +51,6 @@ const invoiceSchema = new mongoose.Schema(
     totalTVA: Number,
     totalTTC: Number,
   },
-  
   { timestamps: true }
 );
 

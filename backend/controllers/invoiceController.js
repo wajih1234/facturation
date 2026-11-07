@@ -1,5 +1,7 @@
+const mongoose = require("mongoose");
 const Invoice = require("../models/Invoice");
 const Article = require("../models/Article");
+const Stock = require("../models/Stock");
 const generateInvoicePdf = require("../utils/generateInvoicePdf");
 
 const PREFIXES = { facture: "FAC", devis: "DEV" };
@@ -17,6 +19,17 @@ const genererNumero = async (type, date) => {
   return `${PREFIXES[type]}-${annee}-${String(nombre + 1).padStart(4, "0")}`;
 };
 
+// Remet en stock les quantités déjà retirées (utilisé quand une étape échoue)
+const annulerRetraits = async (retraits) => {
+  for (const r of retraits) {
+    await Stock.updateOne(
+      { article: r.article, emplacement: r.emplacement },
+      { $inc: { quantite: r.qte } }
+    );
+    await Article.updateOne({ _id: r.article }, { $inc: { quantite: r.qte } });
+  }
+};
+
 // GET /api/invoices/articles - articles proposés lors de la saisie d'un document
 exports.getArticlesPourDocument = async (req, res) => {
   try {
@@ -25,6 +38,20 @@ exports.getArticlesPourDocument = async (req, res) => {
       .sort({ designation: 1 })
       .lean();
     res.json(articles);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+};
+
+// GET /api/invoices/stocks - lignes de stock (article + emplacement) avec quantité > 0
+exports.getStocksPourDocument = async (req, res) => {
+  try {
+    const lignes = await Stock.find({ quantite: { $gt: 0 } })
+      .populate("article", "code designation")
+      .populate("emplacement", "nom")
+      .lean();
+    res.json(lignes.filter((s) => s.article && s.emplacement));
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Erreur serveur" });
@@ -48,6 +75,51 @@ exports.createInvoice = async (req, res) => {
 
     const dateDocument = date ? new Date(date) : new Date();
 
+    // Facture uniquement : retirer les quantités vendues du stock
+    const retraits = [];
+    if (type === "facture") {
+      // regrouper par (article, emplacement) si la même paire apparaît sur plusieurs lignes
+      const besoins = new Map();
+      for (const l of lignes) {
+        if (!mongoose.isValidObjectId(l.article) || !mongoose.isValidObjectId(l.emplacement)) {
+          return res.status(400).json({
+            message: "Chaque ligne d'une facture doit avoir un article et un emplacement",
+          });
+        }
+        const qte = Number(l.quantite);
+        if (!Number.isInteger(qte) || qte < 1) {
+          return res.status(400).json({ message: "La quantité doit être un entier positif" });
+        }
+        const cle = `${l.article}|${l.emplacement}`;
+        besoins.set(cle, (besoins.get(cle) || 0) + qte);
+      }
+
+      for (const [cle, qte] of besoins) {
+        const [article, emplacement] = cle.split("|");
+
+        const stock = await Stock.findOneAndUpdate(
+          { article, emplacement, quantite: { $gte: qte } },
+          { $inc: { quantite: -qte } }
+        );
+        if (!stock) {
+          await annulerRetraits(retraits);
+          return res.status(400).json({ message: "Stock insuffisant à l'emplacement choisi" });
+        }
+
+        const art = await Article.findOneAndUpdate(
+          { _id: article, quantite: { $gte: qte } },
+          { $inc: { quantite: -qte } }
+        );
+        if (!art) {
+          await Stock.updateOne({ _id: stock._id }, { $inc: { quantite: qte } });
+          await annulerRetraits(retraits);
+          return res.status(400).json({ message: "Quantité insuffisante pour cet article" });
+        }
+
+        retraits.push({ article, emplacement, qte });
+      }
+    }
+
     // On ne garde que les champs autorisés : les totaux sont calculés par le serveur
     const lignesPropres = lignes.map((l) => ({
       designation: l.designation,
@@ -55,16 +127,24 @@ exports.createInvoice = async (req, res) => {
       prixUnitaireHT: Number(l.prixUnitaireHT),
       remise: Number(l.remise) || 0,
       tauxTVA: l.tauxTVA === undefined ? 19 : Number(l.tauxTVA),
+      article: mongoose.isValidObjectId(l.article) ? l.article : undefined,
+      emplacement: mongoose.isValidObjectId(l.emplacement) ? l.emplacement : undefined,
     }));
 
-    const invoice = await Invoice.create({
-      user: req.user._id,
-      type,
-      client: client,
-      numero: await genererNumero(type, dateDocument),
-      date: dateDocument,
-      lignes: lignesPropres,
-    });
+    let invoice;
+    try {
+      invoice = await Invoice.create({
+        user: req.user._id,
+        type,
+        client,
+        numero: await genererNumero(type, dateDocument),
+        date: dateDocument,
+        lignes: lignesPropres,
+      });
+    } catch (err) {
+      await annulerRetraits(retraits); // facture non enregistrée : on remet le stock
+      throw err;
+    }
 
     res.status(201).json(invoice);
   } catch (error) {
