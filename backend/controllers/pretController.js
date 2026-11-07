@@ -69,11 +69,20 @@ exports.retourPret = async (req, res) => {
     if (!pret) {
       return res.status(400).json({ message: "Prêt introuvable ou déjà rendu" });
     }
-    await Stock.findOneAndUpdate(
-      { article: pret.article, emplacement: pret.emplacement },
-      { $inc: { quantite: pret.quantite } },
-      { upsert: true }
-    );
+       try {
+      await Stock.findOneAndUpdate(
+        { article: pret.article, emplacement: pret.emplacement },
+        { $inc: { quantite: pret.quantite } },
+        { upsert: true }
+      );
+    } catch (err) {
+      // annulation : le prêt redevient « en cours » si le stock n'a pas pu être mis à jour
+      await Pret.updateOne(
+        { _id: pret._id },
+        { statut: "en_cours", $unset: { dateRetour: 1 } }
+      );
+      throw err;
+    }
     res.json(pret);
   } catch (error) {
     console.error(error);

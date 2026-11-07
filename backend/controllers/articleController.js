@@ -48,7 +48,12 @@ exports.getArticles = async (req, res) => {
   try {
     const articles = await Article.find().sort({ createdAt: -1 }).lean();
     const stocks = await Stock.find().lean();
-    const quantites = new Map(stocks.map((s) => [String(s.article), s.quantite]));
+     // Total par article : on additionne toutes ses lignes de stock (tous emplacements)
+    const quantites = new Map();
+    stocks.forEach((s) => {
+      const id = String(s.article);
+      quantites.set(id, (quantites.get(id) || 0) + s.quantite);
+    });
 
     res.json(
       articles.map((a) => ({ ...a, quantite: quantites.get(String(a._id)) ?? 0 }))

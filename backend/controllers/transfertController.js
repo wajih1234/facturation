@@ -64,7 +64,12 @@ exports.createTransfert = async (req, res) => {
       { $inc: { quantite: -qte } }
     );
     if (!retrait) {
-      return res.status(400).json({ message: "Stock insuffisant à la source" });
+      // on lit la quantité réellement disponible pour l'afficher dans le message
+      const ligne = await Stock.findOne({ article, emplacement: source }).lean();
+      const dispo = ligne ? ligne.quantite : 0;
+      return res.status(400).json({
+        message: `Stock insuffisant à la source : ${dispo} disponible(s), ${qte} demandé(s)`,
+      });
     }
 
     try {
