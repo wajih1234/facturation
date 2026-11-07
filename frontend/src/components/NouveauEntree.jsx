@@ -106,24 +106,7 @@ export default function NouveauEntree() {
                 <option key={e._id} value={e.nom} />
               ))}
             </datalist>
-            {emplacements.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {emplacements.map((e) => (
-                  <button
-                    key={e._id}
-                    type="button"
-                    onClick={() => setEmplacement(e.nom)}
-                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                      emplacement === e.nom
-                        ? "border-indigo-600 bg-indigo-600 text-white"
-                        : "border-slate-400 bg-white text-slate-700 hover:bg-slate-200"
-                    }`}
-                  >
-                    {e.nom}
-                  </button>
-                ))}
-              </div>
-            )}
+            
             <p className="mt-1 text-xs text-slate-500">
               Laisse vide pour le Dépôt principal. Un nouveau nom crée l'emplacement.
             </p>
