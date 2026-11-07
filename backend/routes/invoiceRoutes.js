@@ -3,15 +3,17 @@ const {
   createInvoice,
   getMyInvoices,
   getInvoice,
-downloadInvoicePdf,
+  downloadInvoicePdf,
+  getArticlesPourDocument,
 } = require("../controllers/invoiceController");
 const { protect } = require("../middleware/authMiddleware");
 const verifierType = require("../middleware/verifierType");
 const router = express.Router();
 
-// Every route below requires a valid token
-router.use(protect,verifierType("A"));
+// Every route below requires a valid token and a type A user
+router.use(protect, verifierType("A"));
 
+router.get("/articles", getArticlesPourDocument); // must stay before "/:id"
 router.get("/", getMyInvoices);
 router.post("/", createInvoice);
 router.get("/:id", getInvoice);

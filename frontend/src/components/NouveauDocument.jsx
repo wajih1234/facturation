@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/api";
 import { useAuth } from "../context/AuthContext";
@@ -16,21 +16,59 @@ const montant = (n) => `${Number(n || 0).toFixed(3)} DT`;
 
 const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
+
 export default function NouveauDocument() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [type, setType] = useState("facture");
-    const [client, setClient] = useState("");
+  const [client, setClient] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [lignes, setLignes] = useState([ligneVide()]);
+  const [articles, setArticles] = useState([]);
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
+
+  // Load the articles used for suggestions
+  useEffect(() => {
+    const charger = async () => {
+      try {
+        const { data } = await api.get("/invoices/articles");
+        setArticles(data);
+      } catch (err) {
+        // not blocking: the user can still type the designation by hand
+        console.error(err);
+      }
+    };
+    charger();
+  }, []);
 
   const modifierLigne = (index, nom, valeur) => {
     setLignes((prev) =>
       prev.map((l, i) => (i === index ? { ...l, [nom]: valeur } : l))
     );
   };
+
+  // When the designation (or an article code) matches an article,
+  // fill in the price and the VAT rate automatically
+  const choisirDesignation = (index, valeur) => {
+    const texte = valeur.trim();
+    const article = articles.find(
+      (a) => a.designation === texte || a.code === texte.toUpperCase()
+    );
+    setLignes((prev) =>
+      prev.map((l, i) => {
+        if (i !== index) return l;
+        if (!article) return { ...l, designation: valeur };
+        return {
+          ...l,
+          designation: article.designation,
+          prixUnitaireHT: article.prixVente,
+          tauxTVA: article.tauxTVA,
+        };
+      })
+    );
+  };
+
   const ajouterLigne = () => setLignes((prev) => [...prev, ligneVide()]);
   const supprimerLigne = (index) =>
     setLignes((prev) => prev.filter((_, i) => i !== index));
@@ -64,19 +102,15 @@ export default function NouveauDocument() {
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-5xl px-6 py-8">
-        <h1 className="mb-6 text-2xl font-bold text-slate-900">
-          Nouveau document
-        </h1>
+        <h1 className="mb-6 text-2xl font-bold text-slate-900">Nouveau document</h1>
 
         <form
           onSubmit={handleSubmit}
-  className="space-y-6 rounded-2xl border-2 border-slate-600 bg-slate-100 p-6 shadow-lg"
+          className="space-y-6 rounded-2xl border-2 border-slate-600 bg-slate-100 p-6 shadow-lg"
         >
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Type
-              </label>
+              <label className="mb-1 block text-sm font-medium text-slate-700">Type</label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value)}
@@ -87,10 +121,8 @@ export default function NouveauDocument() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Client
-              </label>
-               <input
+              <label className="mb-1 block text-sm font-medium text-slate-700">Client</label>
+              <input
                 type="text"
                 value={client}
                 onChange={(e) => setClient(e.target.value)}
@@ -100,9 +132,7 @@ export default function NouveauDocument() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Date
-              </label>
+              <label className="mb-1 block text-sm font-medium text-slate-700">Date</label>
               <input
                 type="date"
                 value={date}
@@ -116,35 +146,36 @@ export default function NouveauDocument() {
           <div>
             <h2 className="mb-2 text-sm font-bold text-slate-900">Lignes</h2>
 
-           <div className="mb-1 hidden grid-cols-12 gap-2 text-xs text-slate-500 sm:grid">
-            <span className="col-span-3">Désignation</span>
+            <div className="mb-1 hidden grid-cols-12 gap-2 text-xs text-slate-500 sm:grid">
+              <span className="col-span-3">Désignation</span>
               <span className="col-span-2">Qté</span>
-             <span className="col-span-2">PU HT</span>
-             <span className="col-span-2">Remise %</span>
-             <span className="col-span-2">TVA %</span>
+              <span className="col-span-2">PU HT</span>
+              <span className="col-span-2">Remise %</span>
+              <span className="col-span-2">TVA %</span>
               <span className="col-span-1"></span>
-               </div>
+            </div>
 
             <div className="space-y-2">
               {lignes.map((l, i) => (
                 <div key={i} className="grid grid-cols-12 gap-2">
-                <input
-  type="text"
-  placeholder="Désignation"
-  value={l.designation}
-  onChange={(e) => modifierLigne(i, "designation", e.target.value)}
-  required
-  className={`${champ} col-span-12 sm:col-span-3`}
-/>
-<input
-  type="number"
-  min="0"
-  step="any"
-  value={l.quantite}
-  onChange={(e) => modifierLigne(i, "quantite", e.target.value)}
-  required
-  className={`${champ} col-span-4 sm:col-span-2`}
-/>
+                  <input
+                    type="text"
+                    list="liste-articles"
+                    placeholder="Désignation ou code"
+                    value={l.designation}
+                    onChange={(e) => choisirDesignation(i, e.target.value)}
+                    required
+                    className={`${champ} col-span-12 sm:col-span-3`}
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={l.quantite}
+                    onChange={(e) => modifierLigne(i, "quantite", e.target.value)}
+                    required
+                    className={`${champ} col-span-4 sm:col-span-2`}
+                  />
                   <input
                     type="number"
                     min="0"
@@ -178,7 +209,8 @@ export default function NouveauDocument() {
                     type="button"
                     onClick={() => supprimerLigne(i)}
                     disabled={lignes.length === 1}
-className="col-span-4 rounded-lg border-2 border-red-400 text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-30 sm:col-span-1"                  >
+                    className="col-span-4 rounded-lg border-2 border-red-400 text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-30 sm:col-span-1"
+                  >
                     ✕
                   </button>
                 </div>
@@ -188,7 +220,7 @@ className="col-span-4 rounded-lg border-2 border-red-400 text-sm font-bold text-
             <button
               type="button"
               onClick={ajouterLigne}
-              className="mt-3 rounded-lg border border-2 border-slate-500 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="mt-3 rounded-lg border-2 border-slate-500 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
             >
               + Ajouter une ligne
             </button>
@@ -203,9 +235,7 @@ className="col-span-4 rounded-lg border-2 border-red-400 text-sm font-bold text-
           </div>
 
           {erreur && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
-              {erreur}
-            </p>
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erreur}</p>
           )}
 
           <div className="flex gap-3">
@@ -224,6 +254,12 @@ className="col-span-4 rounded-lg border-2 border-red-400 text-sm font-bold text-
               Annuler
             </button>
           </div>
+
+          <datalist id="liste-articles">
+            {articles.map((a) => (
+              <option key={a._id} value={a.designation} label={a.code} />
+            ))}
+          </datalist>
         </form>
       </div>
     </div>

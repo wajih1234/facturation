@@ -1,4 +1,5 @@
 const Invoice = require("../models/Invoice");
+const Article = require("../models/Article");
 const generateInvoicePdf = require("../utils/generateInvoicePdf");
 
 const PREFIXES = { facture: "FAC", devis: "DEV" };
@@ -16,10 +17,24 @@ const genererNumero = async (type, date) => {
   return `${PREFIXES[type]}-${annee}-${String(nombre + 1).padStart(4, "0")}`;
 };
 
+// GET /api/invoices/articles - articles proposés lors de la saisie d'un document
+exports.getArticlesPourDocument = async (req, res) => {
+  try {
+    const articles = await Article.find()
+      .select("code designation prixVente tauxTVA")
+      .sort({ designation: 1 })
+      .lean();
+    res.json(articles);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+};
+
 // POST /api/invoices - créer une facture ou un devis
 exports.createInvoice = async (req, res) => {
   try {
-    const { type , date,client, lignes } = req.body;
+    const { type, date, client, lignes } = req.body;
 
     if (!PREFIXES[type]) {
       return res.status(400).json({ message: "Type de document invalide" });
@@ -45,7 +60,7 @@ exports.createInvoice = async (req, res) => {
     const invoice = await Invoice.create({
       user: req.user._id,
       type,
-      client:client,
+      client: client,
       numero: await genererNumero(type, dateDocument),
       date: dateDocument,
       lignes: lignesPropres,
@@ -56,7 +71,7 @@ exports.createInvoice = async (req, res) => {
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: error.message });
     }
-     console.error(error);
+    console.error(error);
     res.status(500).json({ message: "Erreur serveur" });
   }
 };
