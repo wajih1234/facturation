@@ -1,0 +1,15 @@
+{
+  "name": "facturation-app",
+  "version": "1.0.0",
+  "description": "A web application for managing invoices, quotes and stock, built for an industrial client. Each user has one or more account types that decide which screens they can use.",
+  "main": "index.js",
+  "scripts": {
+  "dev": "concurrently -n back,frontend -c blue,green \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}
