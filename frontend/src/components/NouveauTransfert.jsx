@@ -23,7 +23,7 @@ export default function NouveauTransfert() {
           api.get("/transferts/stocks"),
           api.get("/transferts/emplacements"),
         ]);
-        setStocks(s.data);
+     setStocks(s.data.filter((x) => x.emplacement && x.article));
         setEmplacements(e.data);
       } catch (err) {
         setErreur(err.response?.data?.message || "Erreur de chargement");

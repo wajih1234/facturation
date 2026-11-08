@@ -62,30 +62,7 @@ export default function Transferts() {
           </button>
         </div>
 
-        <form
-          onSubmit={ajouterEmplacement}
-          className="mb-6 rounded-2xl border-2 border-slate-600 bg-slate-100 p-4 shadow"
-        >
-          <p className="mb-2 text-sm font-bold text-slate-900">
-            Emplacements : {emplacements.length === 0 ? "aucun" : emplacements.map((e) => e.nom).join(", ")}
-          </p>
-          <div className="flex max-w-md gap-2">
-            <input
-              type="text"
-              value={nom}
-              onChange={(e) => setNom(e.target.value)}
-              placeholder="Nouvel emplacement"
-              required
-              className={champ}
-            />
-            <button
-              type="submit"
-              className="rounded-lg border-2 border-slate-500 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-            >
-              Ajouter
-            </button>
-          </div>
-        </form>
+        
 
         {erreur && (
           <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erreur}</p>

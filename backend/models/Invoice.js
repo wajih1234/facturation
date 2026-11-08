@@ -8,6 +8,11 @@ const ligneSchema = new mongoose.Schema(
     emplacement: { type: mongoose.Schema.Types.ObjectId, ref: "Emplacement" },
     designation: { type: String, required: true, trim: true },
     quantite: { type: Number, required: true, min: 0, default: 1 },
+    unite: {
+  type: String,
+  enum: ["piece", "kg", "litre"],
+  default: "piece",
+},
     prixUnitaireHT: { type: Number, required: true, min: 0 },
     remise: { type: Number, min: 0, max: 100, default: 0 }, // en %
     tauxTVA: { type: Number, default: 19 }, // en %

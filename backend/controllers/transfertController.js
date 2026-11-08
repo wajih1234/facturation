@@ -109,3 +109,16 @@ exports.getTransferts = async (req, res) => {
     res.status(500).json({ message: "Erreur serveur" });
   }
 };
+// delet emplacement
+exports.deleteEmplacement = async (req, res) => {
+  try {
+    const emplacement = await Emplacement.findByIdAndDelete(req.params.id);
+    if (!emplacement) {
+      return res.status(404).json({ message: "Emplacement introuvable" });
+    }
+    res.json({ message: "Emplacement supprimé" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+};

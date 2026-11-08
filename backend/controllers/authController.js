@@ -17,7 +17,7 @@ exports.login = async (req, res) => {
     const user = await User.findOne({ email: email.toLowerCase().trim() });
 
     if (!user || !(await user.comparePassword(password))) {
-      return res.status(401).json({ message: "Invalid  password" });
+      return res.status(401).json({ message: "mot de passe est incorrect" });
     }
 
     res.json({

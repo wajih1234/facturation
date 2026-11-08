@@ -57,7 +57,7 @@ exports.updateUser = async (req, res) => {
   try {
     const user = await User.findOne({ _id: req.params.id, role: "user" });
     if (!user) {
-      return res.status(404).json({ message: "User not found" });
+      return res.status(404).json({ message: "utilisatuer non trouvé" });
     }
 
     const { email, password, typesUtilisateur } = req.body;
@@ -85,9 +85,9 @@ exports.deleteUser = async (req, res) => {
   try {
     const user = await User.findOneAndDelete({ _id: req.params.id, role: "user" });
     if (!user) {
-      return res.status(404).json({ message: "User not found" });
+      return res.status(404).json({ message: "utilisatuer non trouvé" });
     }
-    res.json({ message: "User deleted" });
+    res.json({ message: "Utilisateur supprimé" });
   } catch (error) {
     res.status(500).json({ message: "Server error" });
   }

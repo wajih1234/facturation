@@ -3,7 +3,11 @@ import { useNavigate } from "react-router-dom";
 import api from "../api/api";
 
 const TAUX_TVA = [0, 7, 13, 19];
-
+const UNITES = [
+  { valeur: "piece", libelle: "Pièce" },
+  { valeur: "kg", libelle: "Kilogramme (kg)" },
+  { valeur: "litre", libelle: "Litre (L)" },
+];
 const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
@@ -16,7 +20,7 @@ export default function NouvelArticle() {
     prixAchat: 0,
     prixVente: 0,
     tauxTVA: 19,
-    
+    unite: "piece",
   });
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
@@ -113,6 +117,20 @@ export default function NouvelArticle() {
                 className={champ}
               />
             </div>
+            <div className="max-w-xs">
+  <label className={etiquette}>Unité de mesure</label>
+  <select
+    value={form.unite}
+    onChange={(e) => modifier("unite", e.target.value)}
+    className={champ}
+  >
+    {UNITES.map((u) => (
+      <option key={u.valeur} value={u.valeur}>
+        {u.libelle}
+      </option>
+    ))}
+  </select>
+</div>
             <div>
               <label className={etiquette}>TVA %</label>
               <select

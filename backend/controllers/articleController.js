@@ -5,7 +5,7 @@ const Emplacement = require("../models/Emplacement");
 // POST /api/articles - ajouter un article avec sa quantité en stock
 exports.createArticle = async (req, res) => {
   try {
-    const { code, designation, prixAchat, prixVente, tauxTVA } =
+    const { code, designation, prixAchat, prixVente, tauxTVA, unite } =
       req.body;
 
     if (!code || !designation) {
@@ -20,6 +20,7 @@ exports.createArticle = async (req, res) => {
       designation,
       prixAchat: Number(prixAchat),
       prixVente: Number(prixVente),
+       unite: unite || "piece",
       tauxTVA: tauxTVA === undefined ? 19 : Number(tauxTVA),
     });
 

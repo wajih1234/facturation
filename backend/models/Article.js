@@ -21,6 +21,11 @@ const articleSchema = new mongoose.Schema(
     prixAchat: { type: Number, required: true, min: 0 }, // HT
     prixVente: { type: Number, required: true, min: 0 }, // HT
     quantite: { type: Number, default: 0, min: 0 }, 
+    unite: {
+  type: String,
+  enum: ["piece", "kg", "litre"],
+  default: "piece",
+},
     tauxTVA: {
       type: Number,
       enum: [0, 7, 13, 19],
