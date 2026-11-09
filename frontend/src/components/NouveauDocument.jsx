@@ -5,11 +5,17 @@ import { useAuth } from "../context/AuthContext";
 import { telechargerPdf } from "../api/telechargerPdf";
 
 const TAUX_TVA = [0, 7, 13, 19];
+const UNITES = [
+  { valeur: "piece", libelle: "pièce" },
+  { valeur: "kg", libelle: "kg" },
+  { valeur: "litre", libelle: "litre" },
+];
 const ligneVide = () => ({
   article: "",
   emplacement: "",
   designation: "",
   quantite: 1,
+  unite: "piece",
   prixUnitaireHT: 0,
   remise: 0,
   tauxTVA: 19,
@@ -237,10 +243,10 @@ const choisirClient = (valeur) => {
             <div className="mb-1 hidden grid-cols-12 gap-2 text-xs text-slate-500 sm:grid">
               <span className={estFacture ? "col-span-3" : "col-span-5"}>Désignation</span>
               {estFacture && <span className="col-span-2">Emplacement</span>}
-              <span className="col-span-1">Qté</span>
+              <span className="col-span-2">Qté / unité</span>
               <span className="col-span-2">PU HT</span>
               <span className="col-span-1">Remise %</span>
-              <span className="col-span-2">TVA %</span>
+              <span className="col-span-1">TVA %</span>
               <span className="col-span-1"></span>
             </div>
 
@@ -280,31 +286,44 @@ const choisirClient = (valeur) => {
                         ))}
                       </select>
                     )}
-                    <input
-                      type="number"
-                      min="1"
-                      max={estFacture ? stockLigne?.quantite : undefined}
-                      step="1"
-                      value={l.quantite}
-                      onChange={(e) => modifierLigne(i, "quantite", e.target.value)}
-                      onInvalid={(e) => {
-                        const t = e.target;
-                        if (t.validity.rangeOverflow) {
-                          t.setCustomValidity(
-                            `Stock insuffisant : maximum ${t.max} à cet emplacement`
-                          );
-                        } else if (t.validity.rangeUnderflow) {
-                          t.setCustomValidity("La quantité doit être au moins 1");
-                        } else if (t.validity.valueMissing) {
-                          t.setCustomValidity("Veuillez saisir une quantité");
-                        } else {
-                          t.setCustomValidity("Quantité invalide");
-                        }
-                      }}
-                      onInput={(e) => e.target.setCustomValidity("")}
-                      required
-                      className={`${champ} col-span-4 sm:col-span-1`}
-                    />
+                                        <div className="col-span-8 grid grid-cols-2 gap-1 sm:col-span-2">
+                      <input
+                        type="number"
+                        min="1"
+                        max={estFacture ? stockLigne?.quantite : undefined}
+                        step="1"
+                        value={l.quantite}
+                        onChange={(e) => modifierLigne(i, "quantite", e.target.value)}
+                        onInvalid={(e) => {
+                          const t = e.target;
+                          if (t.validity.rangeOverflow) {
+                            t.setCustomValidity(
+                              `Stock insuffisant : maximum ${t.max} à cet emplacement`
+                            );
+                          } else if (t.validity.rangeUnderflow) {
+                            t.setCustomValidity("La quantité doit être au moins 1");
+                          } else if (t.validity.valueMissing) {
+                            t.setCustomValidity("Veuillez saisir une quantité");
+                          } else {
+                            t.setCustomValidity("Quantité invalide");
+                          }
+                        }}
+                        onInput={(e) => e.target.setCustomValidity("")}
+                        required
+                        className={champ}
+                      />
+                      <select
+                        value={l.unite}
+                        onChange={(e) => modifierLigne(i, "unite", e.target.value)}
+                        className={champ}
+                      >
+                        {UNITES.map((u) => (
+                          <option key={u.valeur} value={u.valeur}>
+                            {u.libelle}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <input
                       type="number"
                       min="0"
@@ -328,7 +347,7 @@ const choisirClient = (valeur) => {
                     <select
                       value={l.tauxTVA}
                       onChange={(e) => modifierLigne(i, "tauxTVA", e.target.value)}
-                      className={`${champ} col-span-8 sm:col-span-2`}
+                      className={`${champ} col-span-4 sm:col-span-1`}
                     >
                       {TAUX_TVA.map((t) => (
                         <option key={t} value={t}>

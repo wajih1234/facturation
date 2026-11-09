@@ -22,17 +22,23 @@ export default function NouveauPret() {
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
 
-  useEffect(() => {
-    const charger = async () => {
-      try {
-        const { data } = await api.get("/prets/stocks");
-        setStocks(data);
-      } catch (err) {
-        setErreur(err.response?.data?.message || "Erreur de chargement");
-      }
-    };
-    charger();
-  }, []);
+  const [clients, setClients] = useState([]);
+
+useEffect(() => {
+  const charger = async () => {
+    try {
+      const [stocksRes, clientsRes] = await Promise.all([
+        api.get("/prets/stocks"),
+        api.get("/prets/clients"),
+      ]);
+      setStocks(stocksRes.data);
+      setClients(clientsRes.data);
+    } catch (err) {
+      setErreur(err.response?.data?.message || "Erreur de chargement");
+    }
+  };
+  charger();
+}, []);
 
   const ligne = stocks.find((s) => s._id === ligneId);
 
@@ -84,18 +90,23 @@ export default function NouveauPret() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-1">
-              <label className={etiquette}>Emprunteur</label>
-              <input
-                type="text"
-                value={emprunteur}
-                onChange={(e) => setEmprunteur(e.target.value)}
-                placeholder="Nom de l'emprunteur"
-                required
-                {...messageFrancais("Veuillez saisir le nom de l'emprunteur")}
-                className={champ}
-              />
-            </div>
+           <div className="sm:col-span-1">
+  <label className={etiquette}>Emprunteur</label>
+  <select
+    value={emprunteur}
+    onChange={(e) => setEmprunteur(e.target.value)}
+    required
+    {...messageFrancais("Veuillez choisir un client")}
+    className={champ}
+  >
+    <option value="">Choisir un client...</option>
+    {clients.map((c) => (
+      <option key={c._id} value={c.nom}>
+        {c.nom}
+      </option>
+    ))}
+  </select>
+</div>
             <div>
               <label className={etiquette}>Quantité</label>
               <input

@@ -5,6 +5,7 @@ const Stock = require("../models/Stock");
 const generateInvoicePdf = require("../utils/generateInvoicePdf");
 
 const PREFIXES = { facture: "FAC", devis: "DEV" };
+const UNITES = ["piece", "kg", "litre"];
 
 // Numéros du type FAC-2026-0001 ou DEV-2026-0001 (repart à 1 chaque année)
 const genererNumero = async (type, date) => {
@@ -130,6 +131,7 @@ exports.createInvoice = async (req, res) => {
       const ligne = {
         designation: l.designation,
         quantite: Number(l.quantite),
+        unite: UNITES.includes(l.unite) ? l.unite : "piece",
         prixUnitaireHT: Number(l.prixUnitaireHT),
         remise: Number(l.remise) || 0,
         tauxTVA: l.tauxTVA === undefined ? 19 : Number(l.tauxTVA),
@@ -138,6 +140,7 @@ exports.createInvoice = async (req, res) => {
 
       const cle = [
         ligne.article || String(ligne.designation).trim().toLowerCase(),
+        ligne.unite,
         ligne.prixUnitaireHT,
         ligne.remise,
         ligne.tauxTVA,

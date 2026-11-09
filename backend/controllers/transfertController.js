@@ -10,8 +10,8 @@ exports.getStocks = async (req, res) => {
       .populate("article", "code designation")
       .populate("emplacement", "nom")
       .lean();
-    res.json(lignes);
-  } catch (error) {
+    // on ignore les lignes dont l'article ou l'emplacement a été supprimé
+    res.json(lignes.filter((s) => s.article && s.emplacement));  } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Erreur serveur" });
   }
