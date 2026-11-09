@@ -14,6 +14,7 @@ const ligneVide = () => ({
   remise: 0,
   tauxTVA: 19,
 });
+const clientVide = { nom: "", matriculeFiscale: "", telephone: "" };
 const montant = (n) => `${Number(n || 0).toFixed(3)} DT`;
 
 const champ =
@@ -29,7 +30,9 @@ export default function NouveauDocument() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [type, setType] = useState("facture");
-  const [client, setClient] = useState("");
+  const [clients, setClients] = useState([]); // clients de la base
+  const [clientId, setClientId] = useState(""); // "" = aucun choix, "nouveau" = saisie manuelle
+  const [client, setClient] = useState(clientVide); // l'objet envoyé au backend
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [lignes, setLignes] = useState([ligneVide()]);
   const [articles, setArticles] = useState([]);
@@ -43,12 +46,14 @@ export default function NouveauDocument() {
   useEffect(() => {
     const charger = async () => {
       try {
-        const [a, s] = await Promise.all([
-          api.get("/invoices/articles"),
-          api.get("/invoices/stocks"),
-        ]);
-        setArticles(a.data);
-        setStocks(s.data);
+        const [a, s, c] = await Promise.all([
+  api.get("/invoices/articles"),
+  api.get("/invoices/stocks"),
+  api.get("/invoices/clients"),
+]);
+setArticles(a.data);
+setStocks(s.data);
+setClients(c.data);
       } catch (err) {
         console.error(err);
       }
@@ -92,6 +97,22 @@ export default function NouveauDocument() {
       setLignes((prev) => prev.map((l) => ({ ...l, emplacement: "" })));
     }
   };
+  // Choix dans la liste : copie les infos du client dans l'objet envoyé au backend
+const choisirClient = (valeur) => {
+  setClientId(valeur);
+  if (valeur === "" || valeur === "nouveau") {
+    setClient(clientVide);
+    return;
+  }
+  const trouve = clients.find((c) => c._id === valeur);
+  if (trouve) {
+    setClient({
+      nom: trouve.nom,
+      matriculeFiscale: trouve.matriculeFiscale,
+      telephone: trouve.telephone,
+    });
+  }
+};
 
   const ajouterLigne = () => setLignes((prev) => [...prev, ligneVide()]);
   const supprimerLigne = (index) =>
@@ -155,15 +176,21 @@ export default function NouveauDocument() {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Client</label>
-              <input
-                type="text"
-                value={client}
-                onChange={(e) => setClient(e.target.value)}
-                placeholder="Nom du client"
-                required
-                {...messageFrancais("Veuillez saisir le nom du client")}
-                className={champ}
-              />
+              <select
+  value={clientId}
+  onChange={(e) => choisirClient(e.target.value)}
+  required
+  {...messageFrancais("Veuillez choisir un client")}
+  className={champ}
+>
+  <option value="">Choisir un client...</option>
+  {clients.map((c) => (
+    <option key={c._id} value={c._id}>
+      {c.nom}
+    </option>
+  ))}
+  <option value="nouveau">+ Nouveau client</option>
+</select>
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Date</label>
@@ -177,7 +204,33 @@ export default function NouveauDocument() {
               />
             </div>
           </div>
-
+{clientId === "nouveau" && (
+  <div className="grid gap-4 sm:grid-cols-3">
+    <input
+      type="text"
+      placeholder="Nom du client"
+      value={client.nom}
+      onChange={(e) => setClient({ ...client, nom: e.target.value })}
+      required
+      {...messageFrancais("Veuillez saisir le nom du client")}
+      className={champ}
+    />
+    <input
+      type="text"
+      placeholder="Matricule fiscale"
+      value={client.matriculeFiscale}
+      onChange={(e) => setClient({ ...client, matriculeFiscale: e.target.value })}
+      className={champ}
+    />
+    <input
+      type="text"
+      placeholder="Téléphone"
+      value={client.telephone}
+      onChange={(e) => setClient({ ...client, telephone: e.target.value })}
+      className={champ}
+    />
+  </div>
+)}
           <div>
             <h2 className="mb-2 text-sm font-bold text-slate-900">Lignes</h2>
 

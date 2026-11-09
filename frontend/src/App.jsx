@@ -13,6 +13,7 @@ import NouveauTransfert from "./components/NouveauTransfert";
 import NouveauPret from "./components/NouveauPret";
 import NouveauEntree from "./components/NouveauEntree";
 import AdminEmplacements from "./pages/AdminEmplacements";
+import AdminClients from "./pages/AdminClients";
 
 export default function App() {
   return (
@@ -31,6 +32,14 @@ export default function App() {
   element={
     <ProtectedRoute role="admin">
       <AdminEmplacements />
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/admin/clients"
+  element={
+    <ProtectedRoute role="admin">
+      <AdminClients />
     </ProtectedRoute>
   }
 />

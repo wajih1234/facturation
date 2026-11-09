@@ -69,9 +69,9 @@ exports.createInvoice = async (req, res) => {
     if (!Array.isArray(lignes) || lignes.length === 0) {
       return res.status(400).json({ message: "Ajoutez au moins une ligne" });
     }
-    if (!client || !client.trim()) {
-      return res.status(400).json({ message: "Le nom du client est requis" });
-    }
+    if (!client || typeof client.nom !== "string" || !client.nom.trim()) {
+  return res.status(400).json({ message: "Le nom du client est requis" });
+}
 
     const dateDocument = date ? new Date(date) : new Date();
 
@@ -156,7 +156,11 @@ exports.createInvoice = async (req, res) => {
       invoice = await Invoice.create({
         user: req.user._id,
         type,
-        client,
+       client: {
+  nom: client.nom.trim(),
+  matriculeFiscale: (client.matriculeFiscale || "").trim(),
+  telephone: (client.telephone || "").trim(),
+},
         numero: await genererNumero(type, dateDocument),
         date: dateDocument,
         lignes: lignesPropres,

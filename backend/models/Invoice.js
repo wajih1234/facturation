@@ -33,11 +33,11 @@ const invoiceSchema = new mongoose.Schema(
       enum: ["facture", "devis"],
       default: "facture",
     },
-    client: {
-      type: String,
-      required: true,
-      trim: true,
-    },
+   client: {
+  nom: { type: String, required: true, trim: true },
+  matriculeFiscale: { type: String, trim: true, default: "" },
+  telephone: { type: String, trim: true, default: "" },
+},
     numero: {
       type: String,
       required: true,

@@ -50,7 +50,19 @@ const generateInvoicePdf = (invoice, user, res) => {
 
   // Client
   doc.font("Helvetica-Bold").fontSize(11).text("Client", 50, 140);
-  doc.font("Helvetica").fontSize(10).text(invoice.client || "-", 50, 156, { width: 300 });
+doc.font("Helvetica").fontSize(10);
+
+let clientY = 156;
+const c = invoice.client || {};
+doc.text(c.nom || "-", 50, clientY, { width: 300 });
+clientY += 14;
+if (c.matriculeFiscale) {
+  doc.text(`Matricule fiscale : ${c.matriculeFiscale}`, 50, clientY, { width: 300 });
+  clientY += 14;
+}
+if (c.telephone) {
+  doc.text(`Tél : ${c.telephone}`, 50, clientY, { width: 300 });
+}
 
   // Table header
   const tableTop = 200;

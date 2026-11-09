@@ -66,6 +66,12 @@ export default function AdminUsers() {
     Emplacements
   </button>
   <button
+    onClick={() => navigate("/admin/clients")}
+    className="rounded-lg border-2 border-slate-500 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+  >
+    Clients
+  </button>
+  <button
     onClick={() => setShowCreate(true)}
     className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
   >
