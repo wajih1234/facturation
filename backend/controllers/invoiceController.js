@@ -120,16 +120,36 @@ exports.createInvoice = async (req, res) => {
       }
     }
 
-    // On ne garde que les champs autorisés : les totaux sont calculés par le serveur
-    const lignesPropres = lignes.map((l) => ({
-      designation: l.designation,
-      quantite: Number(l.quantite),
-      prixUnitaireHT: Number(l.prixUnitaireHT),
-      remise: Number(l.remise) || 0,
-      tauxTVA: l.tauxTVA === undefined ? 19 : Number(l.tauxTVA),
-      article: mongoose.isValidObjectId(l.article) ? l.article : undefined,
-      emplacement: mongoose.isValidObjectId(l.emplacement) ? l.emplacement : undefined,
-    }));
+    // Lignes du document : un même article (même prix, remise et TVA) n'apparaît
+    // qu'une fois, avec la somme des quantités. Le stock a déjà été retiré
+    // emplacement par emplacement plus haut.
+    const lignesPropres = [];
+    const dejaVues = new Map();
+
+    for (const l of lignes) {
+      const ligne = {
+        designation: l.designation,
+        quantite: Number(l.quantite),
+        prixUnitaireHT: Number(l.prixUnitaireHT),
+        remise: Number(l.remise) || 0,
+        tauxTVA: l.tauxTVA === undefined ? 19 : Number(l.tauxTVA),
+        article: mongoose.isValidObjectId(l.article) ? l.article : undefined,
+      };
+
+      const cle = [
+        ligne.article || String(ligne.designation).trim().toLowerCase(),
+        ligne.prixUnitaireHT,
+        ligne.remise,
+        ligne.tauxTVA,
+      ].join("|");
+
+      if (dejaVues.has(cle)) {
+        dejaVues.get(cle).quantite += ligne.quantite;
+      } else {
+        dejaVues.set(cle, ligne);
+        lignesPropres.push(ligne);
+      }
+    }
 
     let invoice;
     try {

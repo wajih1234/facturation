@@ -6,6 +6,12 @@ const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 
+// French messages for the browser's built-in validation
+const messageFrancais = (message) => ({
+  onInvalid: (e) => e.target.setCustomValidity(message),
+  onInput: (e) => e.target.setCustomValidity(""),
+});
+
 export default function NouveauPret() {
   const navigate = useNavigate();
   const [stocks, setStocks] = useState([]);
@@ -65,6 +71,7 @@ export default function NouveauPret() {
               value={ligneId}
               onChange={(e) => setLigneId(e.target.value)}
               required
+              {...messageFrancais("Veuillez choisir un article")}
               className={champ}
             >
               <option value="">Choisir...</option>
@@ -85,6 +92,7 @@ export default function NouveauPret() {
                 onChange={(e) => setEmprunteur(e.target.value)}
                 placeholder="Nom de l'emprunteur"
                 required
+                {...messageFrancais("Veuillez saisir le nom de l'emprunteur")}
                 className={champ}
               />
             </div>
@@ -97,6 +105,19 @@ export default function NouveauPret() {
                 step="1"
                 value={quantite}
                 onChange={(e) => setQuantite(e.target.value)}
+                onInvalid={(e) => {
+                  const t = e.target;
+                  if (t.validity.rangeOverflow) {
+                    t.setCustomValidity(`Stock insuffisant : maximum ${t.max} à cet emplacement`);
+                  } else if (t.validity.rangeUnderflow) {
+                    t.setCustomValidity("La quantité doit être au moins 1");
+                  } else if (t.validity.valueMissing) {
+                    t.setCustomValidity("Veuillez saisir une quantité");
+                  } else {
+                    t.setCustomValidity("Quantité invalide");
+                  }
+                }}
+                onInput={(e) => e.target.setCustomValidity("")}
                 required
                 className={champ}
               />
@@ -107,6 +128,7 @@ export default function NouveauPret() {
                 type="date"
                 value={dateRetourPrevue}
                 onChange={(e) => setDateRetourPrevue(e.target.value)}
+                {...messageFrancais("Veuillez choisir une date valide")}
                 className={champ}
               />
             </div>

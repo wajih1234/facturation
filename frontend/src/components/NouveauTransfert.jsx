@@ -6,6 +6,12 @@ const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 
+// French messages for the browser's built-in validation
+const messageFrancais = (message) => ({
+  onInvalid: (e) => e.target.setCustomValidity(message),
+  onInput: (e) => e.target.setCustomValidity(""),
+});
+
 export default function NouveauTransfert() {
   const navigate = useNavigate();
   const [stocks, setStocks] = useState([]);
@@ -23,7 +29,7 @@ export default function NouveauTransfert() {
           api.get("/transferts/stocks"),
           api.get("/transferts/emplacements"),
         ]);
-     setStocks(s.data.filter((x) => x.emplacement && x.article));
+        setStocks(s.data.filter((x) => x.emplacement && x.article));
         setEmplacements(e.data);
       } catch (err) {
         setErreur(err.response?.data?.message || "Erreur de chargement");
@@ -64,7 +70,7 @@ export default function NouveauTransfert() {
           className="space-y-6 rounded-2xl border-2 border-slate-600 bg-slate-100 p-6 shadow-lg"
         >
           <div>
-            <label className={etiquette}>Article et emplacement de départ</label>
+            <label className={etiquette}>Article et emplacement sortie</label>
             <select
               value={ligneId}
               onChange={(e) => {
@@ -72,6 +78,7 @@ export default function NouveauTransfert() {
                 setDestination("");
               }}
               required
+              {...messageFrancais("Veuillez choisir un article et son emplacement")}
               className={champ}
             >
               <option value="">Choisir...</option>
@@ -85,12 +92,13 @@ export default function NouveauTransfert() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={etiquette}>Emplacement d'arrivée</label>
+              <label className={etiquette}>Emplacement destination</label>
               <select
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
                 required
                 disabled={!ligne}
+                {...messageFrancais("Veuillez choisir l'emplacement de destination")}
                 className={champ}
               >
                 <option value="">Choisir...</option>
@@ -110,6 +118,19 @@ export default function NouveauTransfert() {
                 step="1"
                 value={quantite}
                 onChange={(e) => setQuantite(e.target.value)}
+                onInvalid={(e) => {
+                  const t = e.target;
+                  if (t.validity.rangeOverflow) {
+                    t.setCustomValidity(`Stock insuffisant : maximum ${t.max} à cet emplacement`);
+                  } else if (t.validity.rangeUnderflow) {
+                    t.setCustomValidity("La quantité doit être au moins 1");
+                  } else if (t.validity.valueMissing) {
+                    t.setCustomValidity("Veuillez saisir une quantité");
+                  } else {
+                    t.setCustomValidity("Quantité invalide");
+                  }
+                }}
+                onInput={(e) => e.target.setCustomValidity("")}
                 required
                 className={champ}
               />

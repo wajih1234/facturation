@@ -19,6 +19,12 @@ const montant = (n) => `${Number(n || 0).toFixed(3)} DT`;
 const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
 
+// French messages for the browser's built-in validation
+const messageFrancais = (message) => ({
+  onInvalid: (e) => e.target.setCustomValidity(message),
+  onInput: (e) => e.target.setCustomValidity(""),
+});
+
 export default function NouveauDocument() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -155,6 +161,7 @@ export default function NouveauDocument() {
                 onChange={(e) => setClient(e.target.value)}
                 placeholder="Nom du client"
                 required
+                {...messageFrancais("Veuillez saisir le nom du client")}
                 className={champ}
               />
             </div>
@@ -165,6 +172,7 @@ export default function NouveauDocument() {
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
+                {...messageFrancais("Veuillez choisir une date valide")}
                 className={champ}
               />
             </div>
@@ -197,6 +205,7 @@ export default function NouveauDocument() {
                       value={l.designation}
                       onChange={(e) => choisirDesignation(i, e.target.value)}
                       required
+                      {...messageFrancais("Veuillez saisir une désignation")}
                       className={`${champ} col-span-12 ${
                         estFacture ? "sm:col-span-3" : "sm:col-span-5"
                       }`}
@@ -207,6 +216,7 @@ export default function NouveauDocument() {
                         onChange={(e) => modifierLigne(i, "emplacement", e.target.value)}
                         required
                         disabled={!l.article}
+                        {...messageFrancais("Veuillez choisir un emplacement")}
                         className={`${champ} col-span-12 sm:col-span-2`}
                       >
                         <option value="">{l.article ? "Choisir..." : "—"}</option>
@@ -224,6 +234,21 @@ export default function NouveauDocument() {
                       step="1"
                       value={l.quantite}
                       onChange={(e) => modifierLigne(i, "quantite", e.target.value)}
+                      onInvalid={(e) => {
+                        const t = e.target;
+                        if (t.validity.rangeOverflow) {
+                          t.setCustomValidity(
+                            `Stock insuffisant : maximum ${t.max} à cet emplacement`
+                          );
+                        } else if (t.validity.rangeUnderflow) {
+                          t.setCustomValidity("La quantité doit être au moins 1");
+                        } else if (t.validity.valueMissing) {
+                          t.setCustomValidity("Veuillez saisir une quantité");
+                        } else {
+                          t.setCustomValidity("Quantité invalide");
+                        }
+                      }}
+                      onInput={(e) => e.target.setCustomValidity("")}
                       required
                       className={`${champ} col-span-4 sm:col-span-1`}
                     />
@@ -234,6 +259,7 @@ export default function NouveauDocument() {
                       value={l.prixUnitaireHT}
                       onChange={(e) => modifierLigne(i, "prixUnitaireHT", e.target.value)}
                       required
+                      {...messageFrancais("Veuillez saisir un prix valide (0 ou plus)")}
                       className={`${champ} col-span-4 sm:col-span-2`}
                     />
                     <input
@@ -243,6 +269,7 @@ export default function NouveauDocument() {
                       step="any"
                       value={l.remise}
                       onChange={(e) => modifierLigne(i, "remise", e.target.value)}
+                      {...messageFrancais("La remise doit être comprise entre 0 et 100")}
                       className={`${champ} col-span-4 sm:col-span-1`}
                     />
                     <select
