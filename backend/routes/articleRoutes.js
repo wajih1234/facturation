@@ -2,8 +2,8 @@ const express = require("express");
 const {
   createArticle,
   getArticles,
+  updateArticle,
   deleteArticle,
-
 } = require("../controllers/articleController");
 const { protect } = require("../middleware/authMiddleware");
 const verifierType = require("../middleware/verifierType");
@@ -15,6 +15,7 @@ router.use(protect, verifierType("B"));
 
 router.get("/", getArticles);
 router.post("/", createArticle);
+router.put("/:id", updateArticle);
 router.delete("/:id", deleteArticle);
 
 module.exports = router;

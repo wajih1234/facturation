@@ -15,32 +15,48 @@ const messageFrancais = (message) => ({
 export default function NouveauPret() {
   const navigate = useNavigate();
   const [stocks, setStocks] = useState([]);
+  const [clients, setClients] = useState([]);
   const [ligneId, setLigneId] = useState("");
+  const [modeClient, setModeClient] = useState("existant"); // "existant" | "libre"
   const [emprunteur, setEmprunteur] = useState("");
   const [quantite, setQuantite] = useState(1);
   const [dateRetourPrevue, setDateRetourPrevue] = useState("");
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
 
-  const [clients, setClients] = useState([]);
-
-useEffect(() => {
-  const charger = async () => {
-    try {
-      const [stocksRes, clientsRes] = await Promise.all([
-        api.get("/prets/stocks"),
-        api.get("/prets/clients"),
-      ]);
-      setStocks(stocksRes.data);
-      setClients(clientsRes.data);
-    } catch (err) {
-      setErreur(err.response?.data?.message || "Erreur de chargement");
-    }
-  };
-  charger();
-}, []);
+  useEffect(() => {
+    const charger = async () => {
+      try {
+        const [stocksRes, clientsRes] = await Promise.all([
+          api.get("/prets/stocks"),
+          api.get("/prets/clients"),
+        ]);
+        setStocks(stocksRes.data);
+        setClients(clientsRes.data);
+      } catch (err) {
+        setErreur(err.response?.data?.message || "Erreur de chargement");
+      }
+    };
+    charger();
+  }, []);
 
   const ligne = stocks.find((s) => s._id === ligneId);
+
+  // Switching mode clears the borrower so a value from one mode is never reused in the other
+  const changerMode = (mode) => {
+    setModeClient(mode);
+    setEmprunteur("");
+  };
+
+  // Search field: the typed text must match an existing client
+  const rechercherClient = (e) => {
+    const valeur = e.target.value;
+    setEmprunteur(valeur);
+    const existe = clients.some((c) => c.nom === valeur.trim());
+    e.target.setCustomValidity(
+      existe ? "" : "Veuillez choisir un client dans la liste"
+    );
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -51,7 +67,7 @@ useEffect(() => {
         article: ligne.article._id,
         emplacement: ligne.emplacement._id,
         quantite: Number(quantite),
-        emprunteur,
+        emprunteur: emprunteur.trim(),
         dateRetourPrevue: dateRetourPrevue || undefined,
       });
       navigate("/prets");
@@ -90,23 +106,71 @@ useEffect(() => {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-           <div className="sm:col-span-1">
-  <label className={etiquette}>Emprunteur</label>
-  <select
-    value={emprunteur}
-    onChange={(e) => setEmprunteur(e.target.value)}
-    required
-    {...messageFrancais("Veuillez choisir un client")}
-    className={champ}
-  >
-    <option value="">Choisir un client...</option>
-    {clients.map((c) => (
-      <option key={c._id} value={c.nom}>
-        {c.nom}
-      </option>
-    ))}
-  </select>
-</div>
+            <div className="sm:col-span-1">
+              <label className={etiquette}>Emprunteur</label>
+
+              <div className="mb-2 flex overflow-hidden rounded-lg border-2 border-slate-500 text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => changerMode("existant")}
+                  className={`flex-1 px-2 py-1.5 ${
+                    modeClient === "existant"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-white text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  Client existant
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changerMode("libre")}
+                  className={`flex-1 px-2 py-1.5 ${
+                    modeClient === "libre"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-white text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  Saisie libre
+                </button>
+              </div>
+
+              {modeClient === "existant" ? (
+                <>
+                  <input
+                    key="client-existant"
+                    type="text"
+                    list="liste-clients"
+                    value={emprunteur}
+                    onChange={rechercherClient}
+                    onInvalid={(e) => {
+                      if (e.target.validity.valueMissing) {
+                        e.target.setCustomValidity("Veuillez rechercher un client");
+                      }
+                    }}
+                    placeholder="Rechercher un client..."
+                    autoComplete="off"
+                    required
+                    className={champ}
+                  />
+                  <datalist id="liste-clients">
+                    {clients.map((c) => (
+                      <option key={c._id} value={c.nom} />
+                    ))}
+                  </datalist>
+                </>
+              ) : (
+                <input
+                  key="client-libre"
+                  type="text"
+                  value={emprunteur}
+                  onChange={(e) => setEmprunteur(e.target.value)}
+                  placeholder="Nom de l'emprunteur"
+                  required
+                  {...messageFrancais("Veuillez saisir le nom de l'emprunteur")}
+                  className={champ}
+                />
+              )}
+            </div>
             <div>
               <label className={etiquette}>Quantité</label>
               <input

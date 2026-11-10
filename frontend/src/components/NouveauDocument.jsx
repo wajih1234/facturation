@@ -37,7 +37,8 @@ export default function NouveauDocument() {
   const navigate = useNavigate();
   const [type, setType] = useState("facture");
   const [clients, setClients] = useState([]); // clients de la base
-  const [clientId, setClientId] = useState(""); // "" = aucun choix, "nouveau" = saisie manuelle
+  const [modeClient, setModeClient] = useState("existant"); // "existant" | "nouveau"
+  const [rechercheClient, setRechercheClient] = useState(""); // texte tapé dans la recherche
   const [client, setClient] = useState(clientVide); // l'objet envoyé au backend
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [lignes, setLignes] = useState([ligneVide()]);
@@ -48,18 +49,18 @@ export default function NouveauDocument() {
 
   const estFacture = type === "facture";
 
-  // Articles (suggestions) and stock lines (emplacements)
+  // Articles (suggestions), stock lines (emplacements) and clients
   useEffect(() => {
     const charger = async () => {
       try {
         const [a, s, c] = await Promise.all([
-  api.get("/invoices/articles"),
-  api.get("/invoices/stocks"),
-  api.get("/invoices/clients"),
-]);
-setArticles(a.data);
-setStocks(s.data);
-setClients(c.data);
+          api.get("/invoices/articles"),
+          api.get("/invoices/stocks"),
+          api.get("/invoices/clients"),
+        ]);
+        setArticles(a.data);
+        setStocks(s.data);
+        setClients(c.data);
       } catch (err) {
         console.error(err);
       }
@@ -103,22 +104,32 @@ setClients(c.data);
       setLignes((prev) => prev.map((l) => ({ ...l, emplacement: "" })));
     }
   };
-  // Choix dans la liste : copie les infos du client dans l'objet envoyé au backend
-const choisirClient = (valeur) => {
-  setClientId(valeur);
-  if (valeur === "" || valeur === "nouveau") {
+
+  // Switching mode clears the client so nothing from one mode leaks into the other
+  const changerModeClient = (mode) => {
+    setModeClient(mode);
+    setRechercheClient("");
     setClient(clientVide);
-    return;
-  }
-  const trouve = clients.find((c) => c._id === valeur);
-  if (trouve) {
-    setClient({
-      nom: trouve.nom,
-      matriculeFiscale: trouve.matriculeFiscale,
-      telephone: trouve.telephone,
-    });
-  }
-};
+  };
+
+  // Search field: the typed text must match an existing client.
+  // When it does, the client's info is copied into the object sent to the backend.
+  const rechercherClient = (e) => {
+    const valeur = e.target.value;
+    setRechercheClient(valeur);
+    const trouve = clients.find((c) => c.nom === valeur.trim());
+    if (trouve) {
+      setClient({
+        nom: trouve.nom,
+        matriculeFiscale: trouve.matriculeFiscale,
+        telephone: trouve.telephone,
+      });
+      e.target.setCustomValidity("");
+    } else {
+      setClient(clientVide);
+      e.target.setCustomValidity("Veuillez choisir un client dans la liste");
+    }
+  };
 
   const ajouterLigne = () => setLignes((prev) => [...prev, ligneVide()]);
   const supprimerLigne = (index) =>
@@ -180,24 +191,66 @@ const choisirClient = (valeur) => {
                 <option value="devis">Devis</option>
               </select>
             </div>
+
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Client</label>
-              <select
-  value={clientId}
-  onChange={(e) => choisirClient(e.target.value)}
-  required
-  {...messageFrancais("Veuillez choisir un client")}
-  className={champ}
->
-  <option value="">Choisir un client...</option>
-  {clients.map((c) => (
-    <option key={c._id} value={c._id}>
-      {c.nom}
-    </option>
-  ))}
-  <option value="nouveau">+ Nouveau client</option>
-</select>
+
+              <div className="mb-2 flex overflow-hidden rounded-lg border-2 border-slate-500 text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => changerModeClient("existant")}
+                  className={`flex-1 px-2 py-1.5 ${
+                    modeClient === "existant"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-white text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  Client existant
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changerModeClient("nouveau")}
+                  className={`flex-1 px-2 py-1.5 ${
+                    modeClient === "nouveau"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-white text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  Nouveau client
+                </button>
+              </div>
+
+              {modeClient === "existant" ? (
+                <>
+                  <input
+                    key="client-existant"
+                    type="text"
+                    list="liste-clients"
+                    value={rechercheClient}
+                    onChange={rechercherClient}
+                    onInvalid={(e) => {
+                      if (e.target.validity.valueMissing) {
+                        e.target.setCustomValidity("Veuillez rechercher un client");
+                      }
+                    }}
+                    placeholder="Rechercher un client..."
+                    autoComplete="off"
+                    required
+                    className={champ}
+                  />
+                  <datalist id="liste-clients">
+                    {clients.map((c) => (
+                      <option key={c._id} value={c.nom} label={c.matriculeFiscale} />
+                    ))}
+                  </datalist>
+                </>
+              ) : (
+                <p className="text-xs text-slate-500">
+                  Renseignez les informations du client ci-dessous.
+                </p>
+              )}
             </div>
+
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Date</label>
               <input
@@ -210,33 +263,35 @@ const choisirClient = (valeur) => {
               />
             </div>
           </div>
-{clientId === "nouveau" && (
-  <div className="grid gap-4 sm:grid-cols-3">
-    <input
-      type="text"
-      placeholder="Nom du client"
-      value={client.nom}
-      onChange={(e) => setClient({ ...client, nom: e.target.value })}
-      required
-      {...messageFrancais("Veuillez saisir le nom du client")}
-      className={champ}
-    />
-    <input
-      type="text"
-      placeholder="Matricule fiscale"
-      value={client.matriculeFiscale}
-      onChange={(e) => setClient({ ...client, matriculeFiscale: e.target.value })}
-      className={champ}
-    />
-    <input
-      type="text"
-      placeholder="Téléphone"
-      value={client.telephone}
-      onChange={(e) => setClient({ ...client, telephone: e.target.value })}
-      className={champ}
-    />
-  </div>
-)}
+
+          {modeClient === "nouveau" && (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <input
+                type="text"
+                placeholder="Nom du client"
+                value={client.nom}
+                onChange={(e) => setClient({ ...client, nom: e.target.value })}
+                required
+                {...messageFrancais("Veuillez saisir le nom du client")}
+                className={champ}
+              />
+              <input
+                type="text"
+                placeholder="Matricule fiscale"
+                value={client.matriculeFiscale}
+                onChange={(e) => setClient({ ...client, matriculeFiscale: e.target.value })}
+                className={champ}
+              />
+              <input
+                type="text"
+                placeholder="Téléphone"
+                value={client.telephone}
+                onChange={(e) => setClient({ ...client, telephone: e.target.value })}
+                className={champ}
+              />
+            </div>
+          )}
+
           <div>
             <h2 className="mb-2 text-sm font-bold text-slate-900">Lignes</h2>
 
@@ -286,7 +341,7 @@ const choisirClient = (valeur) => {
                         ))}
                       </select>
                     )}
-                                        <div className="col-span-8 grid grid-cols-2 gap-1 sm:col-span-2">
+                    <div className="col-span-8 grid grid-cols-2 gap-1 sm:col-span-2">
                       <input
                         type="number"
                         min="1"

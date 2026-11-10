@@ -6,6 +6,13 @@ const montant = (n) => `${Number(n || 0).toFixed(3)} DT`;
 
 const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
+const etiquette = "mb-1 block text-sm font-medium text-slate-700";
+
+// French messages for the browser's built-in validation
+const messageFrancais = (message) => ({
+  onInvalid: (e) => e.target.setCustomValidity(message),
+  onInput: (e) => e.target.setCustomValidity(""),
+});
 
 export default function Articles() {
   const navigate = useNavigate();
@@ -13,6 +20,11 @@ export default function Articles() {
   const [recherche, setRecherche] = useState("");
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState("");
+
+  // Edit popup: null when closed, otherwise the form values
+  const [edition, setEdition] = useState(null);
+  const [erreurEdition, setErreurEdition] = useState("");
+  const [enregistrement, setEnregistrement] = useState(false);
 
   useEffect(() => {
     const charger = async () => {
@@ -27,7 +39,8 @@ export default function Articles() {
     };
     charger();
   }, []);
-    const handleSupprimer = async (a) => {
+
+  const handleSupprimer = async (a) => {
     if (!window.confirm(`Supprimer l'article ${a.code} (${a.designation}) et son stock ?`)) return;
     setErreur("");
     try {
@@ -35,6 +48,47 @@ export default function Articles() {
       setArticles((prev) => prev.filter((x) => x._id !== a._id));
     } catch (err) {
       setErreur(err.response?.data?.message || "Erreur lors de la suppression");
+    }
+  };
+
+  const ouvrirEdition = (a) => {
+    setErreurEdition("");
+    setEdition({
+      _id: a._id,
+      code: a.code,
+      designation: a.designation,
+      prixAchat: a.prixAchat,
+      prixVente: a.prixVente,
+      tauxTVA: a.tauxTVA,
+    });
+  };
+
+  const fermerEdition = () => {
+    setEdition(null);
+    setErreurEdition("");
+  };
+
+  const modifierChamp = (nom, valeur) =>
+    setEdition((prev) => ({ ...prev, [nom]: valeur }));
+
+  const handleModifier = async (e) => {
+    e.preventDefault();
+    setErreurEdition("");
+    setEnregistrement(true);
+    try {
+      const { data } = await api.put(`/articles/${edition._id}`, {
+        code: edition.code.trim().toUpperCase(),
+        designation: edition.designation.trim(),
+        prixAchat: Number(edition.prixAchat),
+        prixVente: Number(edition.prixVente),
+        tauxTVA: Number(edition.tauxTVA),
+      });
+      setArticles((prev) => prev.map((x) => (x._id === data._id ? data : x)));
+      fermerEdition();
+    } catch (err) {
+      setErreurEdition(err.response?.data?.message || "Une erreur est survenue");
+    } finally {
+      setEnregistrement(false);
     }
   };
 
@@ -104,9 +158,7 @@ export default function Articles() {
               <tbody>
                 {articlesFiltres.map((a) => (
                   <tr key={a._id} className="border-t border-slate-100">
-                    <td className="px-6 py-4 font-medium text-slate-900">
-                      {a.code}
-                    </td>
+                    <td className="px-6 py-4 font-medium text-slate-900">{a.code}</td>
                     <td className="px-6 py-4 text-slate-700">{a.designation}</td>
                     <td className="px-6 py-4 text-right text-slate-700">
                       {montant(a.prixAchat)}
@@ -114,9 +166,7 @@ export default function Articles() {
                     <td className="px-6 py-4 text-right text-slate-700">
                       {montant(a.prixVente)}
                     </td>
-                    <td className="px-6 py-4 text-right text-slate-500">
-                      {a.tauxTVA} %
-                    </td>
+                    <td className="px-6 py-4 text-right text-slate-500">{a.tauxTVA} %</td>
                     <td className="px-6 py-4 text-right">
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -128,13 +178,21 @@ export default function Articles() {
                         {a.quantite}
                       </span>
                     </td>
-                                        <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => handleSupprimer(a)}
-                        className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
-                      >
-                        Supprimer
-                      </button>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => ouvrirEdition(a)}
+                          className="rounded-lg border border-indigo-200 px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50"
+                        >
+                          Modifier
+                        </button>
+                        <button
+                          onClick={() => handleSupprimer(a)}
+                          className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                        >
+                          Supprimer
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -143,6 +201,120 @@ export default function Articles() {
           )}
         </div>
       </div>
+
+      {/* Edit popup */}
+      {edition && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          onClick={fermerEdition}
+        >
+          <form
+            onSubmit={handleModifier}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg space-y-4 rounded-2xl border-2 border-slate-600 bg-slate-100 p-6 shadow-lg"
+          >
+            <h2 className="text-lg font-bold text-slate-900">Modifier l'article</h2>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className={etiquette}>Code</label>
+                <input
+                  type="text"
+                  value={edition.code}
+                  onChange={(e) => modifierChamp("code", e.target.value.toUpperCase())}
+                  pattern="[A-Za-z0-9]+"
+                  title="Lettres et chiffres uniquement"
+                  required
+                  {...messageFrancais("Le code ne peut contenir que des lettres et des chiffres")}
+                  className={champ}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={etiquette}>Désignation</label>
+                <input
+                  type="text"
+                  value={edition.designation}
+                  onChange={(e) => modifierChamp("designation", e.target.value)}
+                  required
+                  {...messageFrancais("Veuillez saisir une désignation")}
+                  className={champ}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className={etiquette}>Prix achat HT</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  value={edition.prixAchat}
+                  onChange={(e) => modifierChamp("prixAchat", e.target.value)}
+                  required
+                  {...messageFrancais("Veuillez saisir un prix valide (0 ou plus)")}
+                  className={champ}
+                />
+              </div>
+              <div>
+                <label className={etiquette}>Prix vente HT</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  value={edition.prixVente}
+                  onChange={(e) => modifierChamp("prixVente", e.target.value)}
+                  required
+                  {...messageFrancais("Veuillez saisir un prix valide (0 ou plus)")}
+                  className={champ}
+                />
+              </div>
+              <div>
+                <label className={etiquette}>TVA (%)</label>
+                <select
+                  value={edition.tauxTVA}
+                  onChange={(e) => modifierChamp("tauxTVA", e.target.value)}
+                  className={champ}
+                >
+                  {[0, 7, 13, 19].map((t) => (
+                    <option key={t} value={t}>
+                      {t} %
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-500">
+              Le stock ne se modifie pas ici : il change avec les entrées, les ventes et
+              les transferts.
+            </p>
+
+            {erreurEdition && (
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
+                {erreurEdition}
+              </p>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                disabled={enregistrement}
+                className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+              >
+                {enregistrement ? "Enregistrement..." : "Enregistrer"}
+              </button>
+              <button
+                type="button"
+                onClick={fermerEdition}
+                className="rounded-lg border-2 border-slate-500 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Annuler
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
