@@ -5,7 +5,7 @@ const Stock = require("../models/Stock");
 const generateInvoicePdf = require("../utils/generateInvoicePdf");
 
 const PREFIXES = { facture: "FAC", devis: "DEV" };
-const UNITES = ["piece", "kg", "litre"];
+const UNITES = ["piece", "kg", "litre", "paquet", "boite", "carton", "sachet"];
 
 // Numéros du type FAC-2026-0001 ou DEV-2026-0001 (repart à 1 chaque année)
 const genererNumero = async (type, date) => {
@@ -35,7 +35,7 @@ const annulerRetraits = async (retraits) => {
 exports.getArticlesPourDocument = async (req, res) => {
   try {
     const articles = await Article.find()
-      .select("code designation prixVente tauxTVA")
+      .select("code designation prixVente tauxTVA unite")
       .sort({ designation: 1 })
       .lean();
     res.json(articles);
@@ -49,7 +49,7 @@ exports.getArticlesPourDocument = async (req, res) => {
 exports.getStocksPourDocument = async (req, res) => {
   try {
     const lignes = await Stock.find({ quantite: { $gt: 0 } })
-      .populate("article", "code designation")
+      .populate("article", "code designation unite")
       .populate("emplacement", "nom")
       .lean();
     res.json(lignes.filter((s) => s.article && s.emplacement));
@@ -71,8 +71,8 @@ exports.createInvoice = async (req, res) => {
       return res.status(400).json({ message: "Ajoutez au moins une ligne" });
     }
     if (!client || typeof client.nom !== "string" || !client.nom.trim()) {
-  return res.status(400).json({ message: "Le nom du client est requis" });
-}
+      return res.status(400).json({ message: "Le nom du client est requis" });
+    }
 
     const dateDocument = date ? new Date(date) : new Date();
 
@@ -121,9 +121,9 @@ exports.createInvoice = async (req, res) => {
       }
     }
 
-    // Lignes du document : un même article (même prix, remise et TVA) n'apparaît
-    // qu'une fois, avec la somme des quantités. Le stock a déjà été retiré
-    // emplacement par emplacement plus haut.
+    // Lignes du document : un même article (même unité, prix, remise et TVA)
+    // n'apparaît qu'une fois, avec la somme des quantités. Le stock a déjà été
+    // retiré emplacement par emplacement plus haut.
     const lignesPropres = [];
     const dejaVues = new Map();
 
@@ -159,11 +159,11 @@ exports.createInvoice = async (req, res) => {
       invoice = await Invoice.create({
         user: req.user._id,
         type,
-       client: {
-  nom: client.nom.trim(),
-  matriculeFiscale: (client.matriculeFiscale || "").trim(),
-  telephone: (client.telephone || "").trim(),
-},
+        client: {
+          nom: client.nom.trim(),
+          matriculeFiscale: (client.matriculeFiscale || "").trim(),
+          telephone: (client.telephone || "").trim(),
+        },
         numero: await genererNumero(type, dateDocument),
         date: dateDocument,
         lignes: lignesPropres,

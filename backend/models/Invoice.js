@@ -9,10 +9,10 @@ const ligneSchema = new mongoose.Schema(
     designation: { type: String, required: true, trim: true },
     quantite: { type: Number, required: true, min: 0, default: 1 },
     unite: {
-  type: String,
-  enum: ["piece", "kg", "litre"],
-  default: "piece",
-},
+      type: String,
+      enum: ["piece", "kg", "litre", "paquet", "boite", "carton", "sachet"],
+      default: "piece",
+    },
     prixUnitaireHT: { type: Number, required: true, min: 0 },
     remise: { type: Number, min: 0, max: 100, default: 0 }, // en %
     tauxTVA: { type: Number, default: 19 }, // en %
@@ -33,11 +33,11 @@ const invoiceSchema = new mongoose.Schema(
       enum: ["facture", "devis"],
       default: "facture",
     },
-   client: {
-  nom: { type: String, required: true, trim: true },
-  matriculeFiscale: { type: String, trim: true, default: "" },
-  telephone: { type: String, trim: true, default: "" },
-},
+    client: {
+      nom: { type: String, required: true, trim: true },
+      matriculeFiscale: { type: String, trim: true, default: "" },
+      telephone: { type: String, trim: true, default: "" },
+    },
     numero: {
       type: String,
       required: true,

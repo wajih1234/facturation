@@ -23,7 +23,7 @@ const articleSchema = new mongoose.Schema(
     quantite: { type: Number, default: 0, min: 0 }, 
     unite: {
   type: String,
-  enum: ["piece", "kg", "litre"],
+  enum: ["piece", "kg", "litre", "paquet", "boite", "carton", "sachet"],
   default: "piece",
 },
     tauxTVA: {

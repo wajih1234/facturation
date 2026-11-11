@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/api";
+import { libelleUnite } from "../utils/unites";
 
 const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
@@ -62,8 +63,6 @@ export default function Transferts() {
           </button>
         </div>
 
-        
-
         {erreur && (
           <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erreur}</p>
         )}
@@ -96,7 +95,7 @@ export default function Transferts() {
                     <td className="px-6 py-4 text-slate-700">{t.source?.nom}</td>
                     <td className="px-6 py-4 text-slate-700">{t.destination?.nom}</td>
                     <td className="px-6 py-4 text-right font-semibold text-slate-900">
-                      {t.quantite}
+                      {t.quantite} {libelleUnite(t.article?.unite)}
                     </td>
                   </tr>
                 ))}

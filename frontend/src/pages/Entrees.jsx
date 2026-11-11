@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/api";
+import { libelleUnite } from "../utils/unites";
 
 export default function Entrees() {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ export default function Entrees() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Entrées</h1>
             <p className="text-sm text-slate-500">
-              Historique des articles reçus en stock
+              Articles et stock reçu (mis à jour à chaque entrée)
             </p>
           </div>
           <button
@@ -53,30 +54,30 @@ export default function Entrees() {
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-100 text-slate-600">
                 <tr>
-                  <th className="px-6 py-3 font-semibold">Date</th>
+                  <th className="px-6 py-3 font-semibold">Dernière mise à jour</th>
                   <th className="px-6 py-3 font-semibold">Code</th>
                   <th className="px-6 py-3 font-semibold">Désignation</th>
-                  <th className="px-6 py-3 text-right font-semibold">Prix d'achat (HT)</th>
+                  <th className="px-6 py-3 text-right font-semibold">Prix d'achat moyen (HT)</th>
                   <th className="px-6 py-3 text-right font-semibold">Quantité</th>
-                  <th className="px-6 py-3 text-right font-semibold">Total (HT)</th>
+                  <th className="px-6 py-3 text-right font-semibold">Valeur (HT)</th>
                 </tr>
               </thead>
               <tbody>
                 {entrees.map((e) => (
                   <tr key={e._id} className="border-t border-slate-100">
                     <td className="px-6 py-4 text-slate-500">
-                      {new Date(e.createdAt).toLocaleDateString("fr-FR")}
+                      {new Date(e.updatedAt || e.createdAt).toLocaleDateString("fr-FR")}
                     </td>
                     <td className="px-6 py-4 font-medium text-slate-900">{e.code}</td>
                     <td className="px-6 py-4 text-slate-700">{e.designation}</td>
                     <td className="px-6 py-4 text-right text-slate-700">
-                      {e.prixAchat.toFixed(3)}
+                      {Number(e.prixAchat || 0).toFixed(3)}
                     </td>
                     <td className="px-6 py-4 text-right font-semibold text-slate-900">
-                      {e.quantite}
+                      {e.quantite || 0} {libelleUnite(e.unite)}
                     </td>
                     <td className="px-6 py-4 text-right text-slate-700">
-                      {(e.prixAchat * e.quantite).toFixed(3)}
+                      {(Number(e.prixAchat || 0) * Number(e.quantite || 0)).toFixed(3)}
                     </td>
                   </tr>
                 ))}

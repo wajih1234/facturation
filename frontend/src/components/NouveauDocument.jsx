@@ -3,13 +3,9 @@ import { useNavigate } from "react-router-dom";
 import api from "../api/api";
 import { useAuth } from "../context/AuthContext";
 import { telechargerPdf } from "../api/telechargerPdf";
+import { UNITES, libelleUnite } from "../utils/unites";
 
 const TAUX_TVA = [0, 7, 13, 19];
-const UNITES = [
-  { valeur: "piece", libelle: "pièce" },
-  { valeur: "kg", libelle: "kg" },
-  { valeur: "litre", libelle: "litre" },
-];
 const ligneVide = () => ({
   article: "",
   emplacement: "",
@@ -74,7 +70,7 @@ export default function NouveauDocument() {
     );
   };
 
-  // Matching article: fills in price, VAT and the emplacement if there is only one
+  // Matching article: fills in price, VAT, unit and the emplacement if there is only one
   const choisirDesignation = (index, valeur) => {
     const texte = valeur.trim();
     const article = articles.find(
@@ -89,6 +85,7 @@ export default function NouveauDocument() {
           ...l,
           designation: article.designation,
           article: article._id,
+          unite: article.unite || "piece",
           prixUnitaireHT: article.prixVente,
           tauxTVA: article.tauxTVA,
           emplacement: estFacture && emps.length === 1 ? emps[0].emplacement._id : "",
@@ -336,7 +333,7 @@ export default function NouveauDocument() {
                         <option value="">{l.article ? "Choisir..." : "—"}</option>
                         {empsDispo.map((s) => (
                           <option key={s._id} value={s.emplacement._id}>
-                            {s.emplacement.nom} ({s.quantite})
+                            {s.emplacement.nom} ({s.quantite} {libelleUnite(s.article.unite)})
                           </option>
                         ))}
                       </select>
@@ -367,17 +364,23 @@ export default function NouveauDocument() {
                         required
                         className={champ}
                       />
-                      <select
-                        value={l.unite}
-                        onChange={(e) => modifierLigne(i, "unite", e.target.value)}
-                        className={champ}
-                      >
-                        {UNITES.map((u) => (
-                          <option key={u.valeur} value={u.valeur}>
-                            {u.libelle}
-                          </option>
-                        ))}
-                      </select>
+                      {l.article ? (
+                        <div className={`${champ} flex items-center bg-slate-200 text-slate-700`}>
+                          {libelleUnite(l.unite)}
+                        </div>
+                      ) : (
+                        <select
+                          value={l.unite}
+                          onChange={(e) => modifierLigne(i, "unite", e.target.value)}
+                          className={champ}
+                        >
+                          {UNITES.map((u) => (
+                            <option key={u.valeur} value={u.valeur}>
+                              {u.libelle}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                     <input
                       type="number"

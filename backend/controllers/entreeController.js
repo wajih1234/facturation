@@ -2,6 +2,9 @@ const Article = require("../models/Article");
 const Stock = require("../models/Stock");
 const Emplacement = require("../models/Emplacement");
 const mongoose = require("mongoose");
+
+const arrondir3 = (n) => Math.round(n * 1000) / 1000;
+
 // GET /entrees : articles with their stock, most recently updated first
 exports.getEntrees = async (req, res) => {
   try {
@@ -13,7 +16,7 @@ exports.getEntrees = async (req, res) => {
   }
 };
 
-// POST /entrees : updates prixAchat (weighted average) and quantite
+// POST /entrees : updates prixAchat (weighted average), prixVente (same variation) and quantite
 exports.createEntree = async (req, res) => {
   try {
     const code = (req.body.code || "").trim().toUpperCase();
@@ -39,12 +42,12 @@ exports.createEntree = async (req, res) => {
         .json({ message: "Article introuvable : créez-le d'abord dans la page Articles" });
     }
 
-        // Quantité actuelle de l'article (somme de ses lignes de stock)
+    // Quantité actuelle de l'article (somme de ses lignes de stock)
     const lignes = await Stock.find({ article: article._id }).lean();
     const ancienneQte = lignes.reduce((somme, l) => somme + l.quantite, 0);
 
     // La quantité va dans le stock seulement
-   let lieu = await Emplacement.findOne({ nom: nomEmplacement }).collation({
+    let lieu = await Emplacement.findOne({ nom: nomEmplacement }).collation({
       locale: "fr",
       strength: 1,
     });
@@ -56,12 +59,20 @@ exports.createEntree = async (req, res) => {
       { $inc: { quantite } },
       { upsert: true, returnDocument: "after" }
     );
-    // Prix d'achat : même calcul qu'avant (moyenne pondérée)
-    const nouveauPrix =
-      (article.prixAchat * ancienneQte + prixAchat * quantite) /
-      (ancienneQte + quantite);
-    article.prixAchat = Math.round(nouveauPrix * 1000) / 1000;
-    article.quantite = ancienneQte + quantite; 
+
+    // Prix d'achat : moyenne pondérée
+    const ancienPrixAchat = article.prixAchat;
+    const nouveauPrixAchat = arrondir3(
+      (ancienPrixAchat * ancienneQte + prixAchat * quantite) / (ancienneQte + quantite)
+    );
+
+    // Prix de vente : suit la même variation que le prix d'achat
+    // (le prix d'achat augmente de 3 => le prix de vente augmente de 3)
+    const variation = nouveauPrixAchat - ancienPrixAchat;
+
+    article.prixAchat = nouveauPrixAchat;
+    article.prixVente = Math.max(0, arrondir3(article.prixVente + variation));
+    article.quantite = ancienneQte + quantite;
     await article.save();
 
     res.json({ ...article.toObject(), quantite: ancienneQte + quantite });

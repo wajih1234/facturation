@@ -7,11 +7,12 @@ const Transfert = require("../models/Transfert");
 exports.getStocks = async (req, res) => {
   try {
     const lignes = await Stock.find({ quantite: { $gt: 0 } })
-      .populate("article", "code designation")
+      .populate("article", "code designation unite")
       .populate("emplacement", "nom")
       .lean();
     // on ignore les lignes dont l'article ou l'emplacement a été supprimé
-    res.json(lignes.filter((s) => s.article && s.emplacement));  } catch (error) {
+    res.json(lignes.filter((s) => s.article && s.emplacement));
+  } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Erreur serveur" });
   }
@@ -99,7 +100,7 @@ exports.getTransferts = async (req, res) => {
   try {
     const transferts = await Transfert.find()
       .sort({ createdAt: -1 })
-      .populate("article", "code designation")
+      .populate("article", "code designation unite")
       .populate("source destination", "nom")
       .populate("user", "nom email")
       .lean();
@@ -109,7 +110,8 @@ exports.getTransferts = async (req, res) => {
     res.status(500).json({ message: "Erreur serveur" });
   }
 };
-// delet emplacement
+
+// DELETE /emplacements/:id
 exports.deleteEmplacement = async (req, res) => {
   try {
     const emplacement = await Emplacement.findByIdAndDelete(req.params.id);

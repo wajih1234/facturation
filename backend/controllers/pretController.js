@@ -47,7 +47,7 @@ exports.getPrets = async (req, res) => {
   try {
     const prets = await Pret.find()
       .sort({ createdAt: -1 })
-      .populate("article", "code designation")
+      .populate("article", "code designation unite")
       .populate("emplacement", "nom")
       .lean();
     res.json(prets);
@@ -69,7 +69,8 @@ exports.retourPret = async (req, res) => {
     if (!pret) {
       return res.status(400).json({ message: "Prêt introuvable ou déjà rendu" });
     }
-       try {
+
+    try {
       await Stock.findOneAndUpdate(
         { article: pret.article, emplacement: pret.emplacement },
         { $inc: { quantite: pret.quantite } },

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/api";
+import { libelleUnite } from "../utils/unites";
 
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString("fr-FR") : "—");
 
@@ -80,7 +81,9 @@ export default function Prets() {
                       {p.article?.code} – {p.article?.designation}
                     </td>
                     <td className="px-6 py-4 text-slate-700">{p.emprunteur}</td>
-                    <td className="px-6 py-4 text-right text-slate-700">{p.quantite}</td>
+                    <td className="px-6 py-4 text-right text-slate-700">
+                      {p.quantite} {libelleUnite(p.article?.unite)}
+                    </td>
                     <td className="px-6 py-4 text-slate-500">{dateFr(p.datePret)}</td>
                     <td className="px-6 py-4 text-slate-500">{dateFr(p.dateRetourPrevue)}</td>
                     <td className="px-6 py-4">

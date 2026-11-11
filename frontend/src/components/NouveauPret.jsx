@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/api";
+import { libelleUnite } from "../utils/unites";
 
 const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
@@ -99,7 +100,8 @@ export default function NouveauPret() {
               <option value="">Choisir...</option>
               {stocks.map((s) => (
                 <option key={s._id} value={s._id}>
-                  {s.article.code} – {s.article.designation} · {s.emplacement.nom} ({s.quantite} en stock)
+                  {s.article.code} – {s.article.designation} · {s.emplacement.nom} ({s.quantite}{" "}
+                  {libelleUnite(s.article.unite)} en stock)
                 </option>
               ))}
             </select>
@@ -172,7 +174,9 @@ export default function NouveauPret() {
               )}
             </div>
             <div>
-              <label className={etiquette}>Quantité</label>
+              <label className={etiquette}>
+                Quantité{ligne ? ` (${libelleUnite(ligne.article.unite)})` : ""}
+              </label>
               <input
                 type="number"
                 min="1"

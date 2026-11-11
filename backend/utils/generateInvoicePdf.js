@@ -7,6 +7,10 @@ const CACHET_PATH = path.join(__dirname, "../assets/cachet.png");
 
 const money = (n) => `${Number(n || 0).toFixed(3)} DT`;
 
+// Libellés des unités de mesure (anciens documents sans unité : "pièce")
+const LIBELLES_UNITE = { piece: "pièce", kg: "kg", litre: "litre", paquet: "paquet" };
+const libelleUnite = (u) => LIBELLES_UNITE[u] || "pièce";
+
 // Draws the image, or a dashed placeholder box if the file doesn't exist yet
 const drawImageOrPlaceholder = (doc, imgPath, label, x, y, w, h) => {
   if (fs.existsSync(imgPath)) {
@@ -50,27 +54,28 @@ const generateInvoicePdf = (invoice, user, res) => {
 
   // Client
   doc.font("Helvetica-Bold").fontSize(11).text("Client", 50, 140);
-doc.font("Helvetica").fontSize(10);
+  doc.font("Helvetica").fontSize(10);
 
-let clientY = 156;
-const c = invoice.client || {};
-doc.text(c.nom || "-", 50, clientY, { width: 300 });
-clientY += 14;
-if (c.matriculeFiscale) {
-  doc.text(`Matricule fiscale : ${c.matriculeFiscale}`, 50, clientY, { width: 300 });
+  let clientY = 156;
+  const c = invoice.client || {};
+  doc.text(c.nom || "-", 50, clientY, { width: 300 });
   clientY += 14;
-}
-if (c.telephone) {
-  doc.text(`Tél : ${c.telephone}`, 50, clientY, { width: 300 });
-}
+  if (c.matriculeFiscale) {
+    doc.text(`Matricule fiscale : ${c.matriculeFiscale}`, 50, clientY, { width: 300 });
+    clientY += 14;
+  }
+  if (c.telephone) {
+    doc.text(`Tél : ${c.telephone}`, 50, clientY, { width: 300 });
+  }
 
   // Table header
+  // Colonnes : Désignation 60-200 | Qté + unité 205-275 | PU HT 280-350 | Remise 355-395 | TVA 400-440 | Total HT 445-540
   const tableTop = 200;
   doc.rect(50, tableTop, 495, 25).fill("#EEEEEE");
   doc.fillColor("#000000").font("Helvetica-Bold").fontSize(10);
-  doc.text("Désignation", 60, tableTop + 8, { width: 170 });
-  doc.text("Qté", 235, tableTop + 8, { width: 35, align: "right" });
-  doc.text("PU HT", 275, tableTop + 8, { width: 75, align: "right" });
+  doc.text("Désignation", 60, tableTop + 8, { width: 140 });
+  doc.text("Qté", 205, tableTop + 8, { width: 70, align: "right" });
+  doc.text("PU HT", 280, tableTop + 8, { width: 70, align: "right" });
   doc.text("Remise", 355, tableTop + 8, { width: 40, align: "right" });
   doc.text("TVA", 400, tableTop + 8, { width: 40, align: "right" });
   doc.text("Total HT", 445, tableTop + 8, { width: 95, align: "right" });
@@ -79,16 +84,16 @@ if (c.telephone) {
   let y = tableTop + 35;
   invoice.lignes.forEach((l) => {
     doc.font("Helvetica").fontSize(10).fillColor("#000000");
-    const hauteur = Math.max(doc.heightOfString(l.designation, { width: 170 }), 12);
+    const hauteur = Math.max(doc.heightOfString(l.designation, { width: 140 }), 12);
 
     if (y + hauteur > 440) {
       doc.addPage();
       y = 60;
     }
 
-    doc.text(l.designation, 60, y, { width: 170 });
-    doc.text(String(l.quantite), 235, y, { width: 35, align: "right" });
-    doc.text(money(l.prixUnitaireHT), 275, y, { width: 75, align: "right" });
+    doc.text(l.designation, 60, y, { width: 140 });
+    doc.text(`${l.quantite} ${libelleUnite(l.unite)}`, 205, y, { width: 70, align: "right" });
+    doc.text(money(l.prixUnitaireHT), 280, y, { width: 70, align: "right" });
     doc.text(`${l.remise}%`, 355, y, { width: 40, align: "right" });
     doc.text(`${l.tauxTVA}%`, 400, y, { width: 40, align: "right" });
     doc.text(money(l.totalHT), 445, y, { width: 95, align: "right" });
@@ -116,7 +121,7 @@ if (c.telephone) {
 
   // PAYÉ mark (factures only)
   if (estFacture) {
-   
+
   }
 
   // Cachet (stamp) at the bottom right

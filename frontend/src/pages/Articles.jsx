@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/api";
+import { UNITES, libelleUnite } from "../utils/unites";
 
 const montant = (n) => `${Number(n || 0).toFixed(3)} DT`;
 
@@ -60,6 +61,7 @@ export default function Articles() {
       prixAchat: a.prixAchat,
       prixVente: a.prixVente,
       tauxTVA: a.tauxTVA,
+      unite: a.unite || "piece",
     });
   };
 
@@ -82,6 +84,7 @@ export default function Articles() {
         prixAchat: Number(edition.prixAchat),
         prixVente: Number(edition.prixVente),
         tauxTVA: Number(edition.tauxTVA),
+        unite: edition.unite,
       });
       setArticles((prev) => prev.map((x) => (x._id === data._id ? data : x)));
       fermerEdition();
@@ -175,7 +178,7 @@ export default function Articles() {
                             : "bg-green-100 text-green-700"
                         }`}
                       >
-                        {a.quantite}
+                        {a.quantite} {libelleUnite(a.unite)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -242,7 +245,7 @@ export default function Articles() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={etiquette}>Prix achat HT</label>
                 <input
@@ -269,6 +272,9 @@ export default function Articles() {
                   className={champ}
                 />
               </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={etiquette}>TVA (%)</label>
                 <select
@@ -279,6 +285,20 @@ export default function Articles() {
                   {[0, 7, 13, 19].map((t) => (
                     <option key={t} value={t}>
                       {t} %
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={etiquette}>Unité de mesure</label>
+                <select
+                  value={edition.unite}
+                  onChange={(e) => modifierChamp("unite", e.target.value)}
+                  className={champ}
+                >
+                  {UNITES.map((u) => (
+                    <option key={u.valeur} value={u.valeur}>
+                      {u.libelle}
                     </option>
                   ))}
                 </select>
