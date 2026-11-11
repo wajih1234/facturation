@@ -14,6 +14,7 @@ import NouveauPret from "./components/NouveauPret";
 import NouveauEntree from "./components/NouveauEntree";
 import AdminEmplacements from "./pages/AdminEmplacements";
 import AdminClients from "./pages/AdminClients";
+import Accueil from "./pages/Accueil";
 
 export default function App() {
   return (
@@ -75,6 +76,14 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+      <Route
+  path="/accueil"
+  element={
+    <ProtectedRoute role="user">
+      <Accueil />
+    </ProtectedRoute>
+  }
+/>
       <Route
         path="/bientot"
         element={
