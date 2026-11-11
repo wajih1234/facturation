@@ -5,6 +5,8 @@ import { libelleUnite } from "../utils/unites";
 
 const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
+const champLecture =
+  "w-full rounded-lg border-2 border-slate-400 bg-slate-200 px-3 py-2 text-sm text-slate-700";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 
 // French messages for the browser's built-in validation
@@ -107,76 +109,75 @@ export default function NouveauPret() {
             </select>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-1">
-              <label className={etiquette}>Emprunteur</label>
+          <div>
+            <label className={etiquette}>Emprunteur</label>
 
-              <div className="mb-2 flex overflow-hidden rounded-lg border-2 border-slate-500 text-xs font-medium">
-                <button
-                  type="button"
-                  onClick={() => changerMode("existant")}
-                  className={`flex-1 px-2 py-1.5 ${
-                    modeClient === "existant"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-white text-slate-700 hover:bg-slate-100"
-                  }`}
-                >
-                  Client existant
-                </button>
-                <button
-                  type="button"
-                  onClick={() => changerMode("libre")}
-                  className={`flex-1 px-2 py-1.5 ${
-                    modeClient === "libre"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-white text-slate-700 hover:bg-slate-100"
-                  }`}
-                >
-                  Saisie libre
-                </button>
-              </div>
+            <div className="mb-2 flex max-w-xs overflow-hidden rounded-lg border-2 border-slate-500 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => changerMode("existant")}
+                className={`flex-1 px-2 py-1.5 ${
+                  modeClient === "existant"
+                    ? "bg-indigo-600 text-white"
+                    : "bg-white text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                Client existant
+              </button>
+              <button
+                type="button"
+                onClick={() => changerMode("libre")}
+                className={`flex-1 px-2 py-1.5 ${
+                  modeClient === "libre"
+                    ? "bg-indigo-600 text-white"
+                    : "bg-white text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                Saisie libre
+              </button>
+            </div>
 
-              {modeClient === "existant" ? (
-                <>
-                  <input
-                    key="client-existant"
-                    type="text"
-                    list="liste-clients"
-                    value={emprunteur}
-                    onChange={rechercherClient}
-                    onInvalid={(e) => {
-                      if (e.target.validity.valueMissing) {
-                        e.target.setCustomValidity("Veuillez rechercher un client");
-                      }
-                    }}
-                    placeholder="Rechercher un client..."
-                    autoComplete="off"
-                    required
-                    className={champ}
-                  />
-                  <datalist id="liste-clients">
-                    {clients.map((c) => (
-                      <option key={c._id} value={c.nom} />
-                    ))}
-                  </datalist>
-                </>
-              ) : (
+            {modeClient === "existant" ? (
+              <>
                 <input
-                  key="client-libre"
+                  key="client-existant"
                   type="text"
+                  list="liste-clients"
                   value={emprunteur}
-                  onChange={(e) => setEmprunteur(e.target.value)}
-                  placeholder="Nom de l'emprunteur"
+                  onChange={rechercherClient}
+                  onInvalid={(e) => {
+                    if (e.target.validity.valueMissing) {
+                      e.target.setCustomValidity("Veuillez rechercher un client");
+                    }
+                  }}
+                  placeholder="Rechercher un client..."
+                  autoComplete="off"
                   required
-                  {...messageFrancais("Veuillez saisir le nom de l'emprunteur")}
                   className={champ}
                 />
-              )}
-            </div>
+                <datalist id="liste-clients">
+                  {clients.map((c) => (
+                    <option key={c._id} value={c.nom} />
+                  ))}
+                </datalist>
+              </>
+            ) : (
+              <input
+                key="client-libre"
+                type="text"
+                value={emprunteur}
+                onChange={(e) => setEmprunteur(e.target.value)}
+                placeholder="Nom de l'emprunteur"
+                required
+                {...messageFrancais("Veuillez saisir le nom de l'emprunteur")}
+                className={champ}
+              />
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className={etiquette}>
-                Quantité{ligne ? ` (${libelleUnite(ligne.article.unite)})` : ""}
-              </label>
+              <label className={etiquette}>Quantité</label>
               <input
                 type="number"
                 min="1"
@@ -200,6 +201,12 @@ export default function NouveauPret() {
                 required
                 className={champ}
               />
+            </div>
+            <div>
+              <label className={etiquette}>Unité de mesure</label>
+              <div className={champLecture}>
+                {ligne ? libelleUnite(ligne.article.unite) : "—"}
+              </div>
             </div>
             <div>
               <label className={etiquette}>Retour prévu</label>

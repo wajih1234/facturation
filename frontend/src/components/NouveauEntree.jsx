@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/api";
+import { libelleUnite } from "../utils/unites";
 
 const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
+const champLecture =
+  "w-full rounded-lg border-2 border-slate-400 bg-slate-200 px-3 py-2 text-sm text-slate-700";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 
 export default function NouveauEntree() {
@@ -30,7 +33,7 @@ export default function NouveauEntree() {
     charger();
   }, []);
 
-    // On charge les emplacements pour laisser le choix (facultatif)
+  // On charge les emplacements pour laisser le choix (facultatif)
   useEffect(() => {
     const chargerEmplacements = async () => {
       try {
@@ -42,6 +45,10 @@ export default function NouveauEntree() {
     };
     chargerEmplacements();
   }, []);
+
+  // Article correspondant au code saisi
+  const article = articles.find((a) => a.code === code.trim().toUpperCase());
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErreur("");
@@ -80,6 +87,7 @@ export default function NouveauEntree() {
               placeholder="Ex : ART001"
               pattern="[A-Za-z0-9]+"
               title="Lettres et chiffres uniquement"
+              autoComplete="off"
               required
               className={champ}
             />
@@ -90,8 +98,12 @@ export default function NouveauEntree() {
                 </option>
               ))}
             </datalist>
+            {article && (
+              <p className="mt-1 text-sm text-slate-600">{article.designation}</p>
+            )}
           </div>
-                      <div>
+
+          <div>
             <label className={etiquette}>Emplacement</label>
             <input
               type="text"
@@ -106,12 +118,13 @@ export default function NouveauEntree() {
                 <option key={e._id} value={e.nom} />
               ))}
             </datalist>
-            
+
             <p className="mt-1 text-xs text-slate-500">
               Laisse vide pour le Dépôt principal. Un nouveau nom crée l'emplacement.
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label className={etiquette}>Prix d'achat (HT)</label>
               <input
@@ -136,6 +149,12 @@ export default function NouveauEntree() {
                 required
                 className={champ}
               />
+            </div>
+            <div>
+              <label className={etiquette}>Unité de mesure</label>
+              <div className={champLecture}>
+                {article ? libelleUnite(article.unite) : "—"}
+              </div>
             </div>
           </div>
 
