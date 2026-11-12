@@ -4,25 +4,29 @@ const Article = require("../models/Article");
 const Invoice = require("../models/Invoice");
 
 const SEUIL_STOCK_FAIBLE = 5;
+
 const STATS_PAR_TYPE = {
   D: async () => {
-    
-    const debut = new Date().setHours(0, 0, 0, 0);
-    const fin = new Date().setHours(23, 59, 59, 999);
+    const debut = new Date();
+    debut.setHours(0, 0, 0, 0);
+    const fin = new Date();
+    fin.setHours(23, 59, 59, 999);
 
     return {
       enCours: await Pret.countDocuments({ statut: "en_cours" }),
+      // en retard : la date de retour PRÉVUE est dépassée
       enRetard: await Pret.countDocuments({
         statut: "en_cours",
-      dateRetour: { $lt: debut },  
-        }),
+        dateRetourPrevue: { $lt: debut },
+      }),
       aRendreAujourdhui: await Pret.countDocuments({
         statut: "en_cours",
-        dateRetour: { $gte: debut, $lte: fin },
+        dateRetourPrevue: { $gte: debut, $lte: fin },
       }),
     };
   },
-    C: async () => {
+
+  C: async () => {
     const maintenant = new Date();
     const debutJour = new Date(
       maintenant.getFullYear(),
@@ -39,7 +43,8 @@ const STATS_PAR_TYPE = {
       ceMois: await Transfert.countDocuments({ createdAt: { $gte: debutMois } }),
     };
   },
-    B: async () => {
+
+  B: async () => {
     return {
       total: await Article.countDocuments(),
       enRupture: await Article.countDocuments({ quantite: 0 }),
@@ -47,9 +52,9 @@ const STATS_PAR_TYPE = {
         quantite: { $gt: 0, $lte: SEUIL_STOCK_FAIBLE },
       }),
     };
-    
   },
-    A: async () => {
+
+  A: async (user) => {
     const maintenant = new Date();
     const debutJour = new Date(
       maintenant.getFullYear(),
@@ -58,18 +63,41 @@ const STATS_PAR_TYPE = {
     );
     const debutMois = new Date(maintenant.getFullYear(), maintenant.getMonth(), 1);
 
+    // Même périmètre que la page "Mes documents" : les documents de l'utilisateur connecté
+    const moi = { user: user._id };
+
     return {
       facturesAujourdhui: await Invoice.countDocuments({
+        ...moi,
         type: "facture",
         date: { $gte: debutJour },
       }),
       facturesMois: await Invoice.countDocuments({
+        ...moi,
         type: "facture",
         date: { $gte: debutMois },
       }),
       devisMois: await Invoice.countDocuments({
+        ...moi,
         type: "devis",
         date: { $gte: debutMois },
+      }),
+      // Les anciennes factures sans statut comptent comme payées
+      facturesPayees: await Invoice.countDocuments({
+        ...moi,
+        type: "facture",
+        statutPaiement: { $ne: "non_paye" },
+      }),
+      facturesNonPayees: await Invoice.countDocuments({
+        ...moi,
+        type: "facture",
+        statutPaiement: "non_paye",
+      }),
+      paiementsEnRetard: await Invoice.countDocuments({
+        ...moi,
+        type: "facture",
+        statutPaiement: "non_paye",
+        datePaiementPrevue: { $lt: debutJour },
       }),
     };
   },
@@ -80,11 +108,12 @@ exports.getStats = async (req, res) => {
     const resultat = {};
     for (const type of req.user.typesUtilisateur || []) {
       if (STATS_PAR_TYPE[type]) {
-        resultat[type] = await STATS_PAR_TYPE[type]();
+        resultat[type] = await STATS_PAR_TYPE[type](req.user);
       }
     }
     res.json(resultat);
   } catch (err) {
+    console.error(err);
     res.status(500).json({ message: "Erreur serveur" });
   }
 };

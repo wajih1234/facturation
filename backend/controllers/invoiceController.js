@@ -6,6 +6,7 @@ const generateInvoicePdf = require("../utils/generateInvoicePdf");
 
 const PREFIXES = { facture: "FAC", devis: "DEV" };
 const UNITES = ["piece", "kg", "litre", "paquet", "boite", "carton", "sachet"];
+const GARANTIES = ["cheque", "traite", "virement", "especes", "autre"];
 
 // Numéros du type FAC-2026-0001 ou DEV-2026-0001 (repart à 1 chaque année)
 const genererNumero = async (type, date) => {
@@ -62,7 +63,8 @@ exports.getStocksPourDocument = async (req, res) => {
 // POST /api/invoices - créer une facture ou un devis
 exports.createInvoice = async (req, res) => {
   try {
-    const { type, date, client, lignes } = req.body;
+    const { type, date, client, lignes, statutPaiement, garantie, datePaiementPrevue } =
+      req.body;
 
     if (!PREFIXES[type]) {
       return res.status(400).json({ message: "Type de document invalide" });
@@ -72,6 +74,17 @@ exports.createInvoice = async (req, res) => {
     }
     if (!client || typeof client.nom !== "string" || !client.nom.trim()) {
       return res.status(400).json({ message: "Le nom du client est requis" });
+    }
+
+    // Paiement (factures uniquement) : si non payée, garantie et date sont obligatoires
+    const nonPaye = type === "facture" && statutPaiement === "non_paye";
+    if (nonPaye) {
+      if (!GARANTIES.includes(garantie)) {
+        return res.status(400).json({ message: "Choisissez la méthode de garantie" });
+      }
+      if (!datePaiementPrevue || isNaN(new Date(datePaiementPrevue))) {
+        return res.status(400).json({ message: "La date de paiement est requise" });
+      }
     }
 
     const dateDocument = date ? new Date(date) : new Date();
@@ -167,6 +180,10 @@ exports.createInvoice = async (req, res) => {
         numero: await genererNumero(type, dateDocument),
         date: dateDocument,
         lignes: lignesPropres,
+        statutPaiement: nonPaye ? "non_paye" : "paye",
+        garantie: nonPaye ? garantie : "",
+        datePaiementPrevue: nonPaye ? new Date(datePaiementPrevue) : undefined,
+        datePaiement: type === "facture" && !nonPaye ? dateDocument : undefined,
       });
     } catch (err) {
       await annulerRetraits(retraits); // facture non enregistrée : on remet le stock
@@ -189,6 +206,29 @@ exports.getMyInvoices = async (req, res) => {
     const invoices = await Invoice.find({ user: req.user._id }).sort({ date: -1 });
     res.json(invoices);
   } catch (error) {
+    res.status(500).json({ message: "Erreur serveur" });
+  }
+};
+
+// PATCH /api/invoices/:id/paye - marquer une facture non payée comme payée
+exports.marquerPayee = async (req, res) => {
+  try {
+    const invoice = await Invoice.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        user: req.user._id,
+        type: "facture",
+        statutPaiement: "non_paye",
+      },
+      { statutPaiement: "paye", datePaiement: new Date() },
+      { new: true }
+    );
+    if (!invoice) {
+      return res.status(400).json({ message: "Facture introuvable ou déjà payée" });
+    }
+    res.json(invoice);
+  } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "Erreur serveur" });
   }
 };

@@ -55,6 +55,20 @@ const invoiceSchema = new mongoose.Schema(
     totalHT: Number,
     totalTVA: Number,
     totalTTC: Number,
+
+    // Paiement (factures uniquement, jamais imprimé sur le PDF)
+    statutPaiement: {
+      type: String,
+      enum: ["paye", "non_paye"],
+      default: "paye",
+    },
+    garantie: {
+      type: String,
+      enum: ["", "cheque", "traite", "virement", "especes", "autre"],
+      default: "",
+    },
+    datePaiementPrevue: { type: Date }, // date de paiement promise (facture non payée)
+    datePaiement: { type: Date }, // date réelle du paiement
   },
   { timestamps: true }
 );

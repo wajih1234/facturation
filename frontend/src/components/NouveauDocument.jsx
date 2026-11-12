@@ -6,6 +6,13 @@ import { telechargerPdf } from "../api/telechargerPdf";
 import { UNITES, libelleUnite } from "../utils/unites";
 
 const TAUX_TVA = [0, 7, 13, 19];
+const GARANTIES = [
+  { valeur: "cheque", libelle: "Chèque" },
+  { valeur: "traite", libelle: "Traite" },
+  { valeur: "virement", libelle: "Virement" },
+  { valeur: "especes", libelle: "Espèces" },
+  { valeur: "autre", libelle: "Autre" },
+];
 const ligneVide = () => ({
   article: "",
   emplacement: "",
@@ -40,10 +47,14 @@ export default function NouveauDocument() {
   const [lignes, setLignes] = useState([ligneVide()]);
   const [articles, setArticles] = useState([]);
   const [stocks, setStocks] = useState([]);
+  const [statutPaiement, setStatutPaiement] = useState("paye");
+  const [garantie, setGarantie] = useState("");
+  const [datePaiementPrevue, setDatePaiementPrevue] = useState("");
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
 
   const estFacture = type === "facture";
+  const nonPaye = estFacture && statutPaiement === "non_paye";
 
   // Articles (suggestions), stock lines (emplacements) and clients
   useEffect(() => {
@@ -109,6 +120,15 @@ export default function NouveauDocument() {
     setClient(clientVide);
   };
 
+  // Switching to "payée" clears the guarantee info
+  const changerStatutPaiement = (valeur) => {
+    setStatutPaiement(valeur);
+    if (valeur === "paye") {
+      setGarantie("");
+      setDatePaiementPrevue("");
+    }
+  };
+
   // Search field: the typed text must match an existing client.
   // When it does, the client's info is copied into the object sent to the backend.
   const rechercherClient = (e) => {
@@ -157,6 +177,9 @@ export default function NouveauDocument() {
         client,
         date,
         lignes: lignesEnvoyees,
+        statutPaiement: estFacture ? statutPaiement : undefined,
+        garantie: nonPaye ? garantie : undefined,
+        datePaiementPrevue: nonPaye ? datePaiementPrevue : undefined,
       });
       await telechargerPdf(data);
       navigate("/invoices");
@@ -286,6 +309,61 @@ export default function NouveauDocument() {
                 onChange={(e) => setClient({ ...client, telephone: e.target.value })}
                 className={champ}
               />
+            </div>
+          )}
+
+          {estFacture && (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">
+                  Paiement
+                </label>
+                <select
+                  value={statutPaiement}
+                  onChange={(e) => changerStatutPaiement(e.target.value)}
+                  className={champ}
+                >
+                  <option value="paye">Payée</option>
+                  <option value="non_paye">Non payée</option>
+                </select>
+              </div>
+
+              {nonPaye && (
+                <>
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-slate-700">
+                      Méthode de garantie
+                    </label>
+                    <select
+                      value={garantie}
+                      onChange={(e) => setGarantie(e.target.value)}
+                      required
+                      {...messageFrancais("Veuillez choisir une méthode de garantie")}
+                      className={champ}
+                    >
+                      <option value="">Choisir...</option>
+                      {GARANTIES.map((g) => (
+                        <option key={g.valeur} value={g.valeur}>
+                          {g.libelle}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-slate-700">
+                      Date de paiement
+                    </label>
+                    <input
+                      type="date"
+                      value={datePaiementPrevue}
+                      onChange={(e) => setDatePaiementPrevue(e.target.value)}
+                      required
+                      {...messageFrancais("Veuillez choisir la date de paiement")}
+                      className={champ}
+                    />
+                  </div>
+                </>
+              )}
             </div>
           )}
 
