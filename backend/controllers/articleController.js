@@ -70,10 +70,8 @@ exports.updateArticle = async (req, res) => {
       return res.status(404).json({ message: "Article introuvable" });
     }
 
-    const { code, designation, prixAchat, prixVente, tauxTVA, unite } = req.body;
-
-    if (code !== undefined) article.code = code;
-    if (designation !== undefined) article.designation = designation;
+    const { prixAchat, prixVente, tauxTVA, unite } = req.body;
+    
     if (prixAchat !== undefined) article.prixAchat = Number(prixAchat);
     if (prixVente !== undefined) article.prixVente = Number(prixVente);
     if (tauxTVA !== undefined) article.tauxTVA = Number(tauxTVA);

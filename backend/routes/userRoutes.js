@@ -22,6 +22,7 @@ router.get("/emplacements", c.getEmplacements);
 router.delete("/emplacements/:id", c.deleteEmplacement);
 // clients routes 
 router.post("/clients", clientC.ajouterClient);
+router.put("/clients/:id", clientC.modifierClient);
 router.delete("/clients/:id", clientC.supprimerClient);
 router.get("/clients", clientC.listerClients);
 module.exports = router;

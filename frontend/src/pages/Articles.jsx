@@ -7,7 +7,9 @@ const montant = (n) => `${Number(n || 0).toFixed(3)} DT`;
 
 const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
-const etiquette = "mb-1 block text-sm font-medium text-slate-700";
+const champBloque =
+  "w-full cursor-not-allowed rounded-lg border-2 border-slate-300 bg-slate-200 px-3 py-2 text-sm text-slate-500 outline-none";
+  const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 
 // French messages for the browser's built-in validation
 const messageFrancais = (message) => ({
@@ -219,31 +221,25 @@ export default function Articles() {
             <h2 className="text-lg font-bold text-slate-900">Modifier l'article</h2>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label className={etiquette}>Code</label>
-                <input
-                  type="text"
-                  value={edition.code}
-                  onChange={(e) => modifierChamp("code", e.target.value.toUpperCase())}
-                  pattern="[A-Za-z0-9]+"
-                  title="Lettres et chiffres uniquement"
-                  required
-                  {...messageFrancais("Le code ne peut contenir que des lettres et des chiffres")}
-                  className={champ}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className={etiquette}>Désignation</label>
-                <input
-                  type="text"
-                  value={edition.designation}
-                  onChange={(e) => modifierChamp("designation", e.target.value)}
-                  required
-                  {...messageFrancais("Veuillez saisir une désignation")}
-                  className={champ}
-                />
-              </div>
-            </div>
+  <div>
+    <label className={etiquette}>Code</label>
+    <input
+      type="text"
+      value={edition.code}
+      readOnly
+      className={champBloque}
+    />
+  </div>
+  <div className="sm:col-span-2">
+    <label className={etiquette}>Désignation</label>
+    <input
+      type="text"
+      value={edition.designation}
+      readOnly
+      className={champBloque}
+    />
+  </div>
+</div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
