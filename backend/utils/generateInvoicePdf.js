@@ -1,6 +1,7 @@
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const path = require("path");
+const montantEnLettres = require("./nombreEnLettres");
 
 const LOGO_PATH = path.join(__dirname, "../assets/logo.png");
 const CACHET_PATH = path.join(__dirname, "../assets/cachet.png");
@@ -8,7 +9,15 @@ const CACHET_PATH = path.join(__dirname, "../assets/cachet.png");
 const money = (n) => `${Number(n || 0).toFixed(3)} DT`;
 
 // Libellés des unités de mesure (anciens documents sans unité : "pièce")
-const LIBELLES_UNITE = { piece: "pièce", kg: "kg", litre: "litre", paquet: "paquet" };
+const LIBELLES_UNITE = {
+  piece: "pièce",
+  kg: "kg",
+  litre: "litre",
+  paquet: "paquet",
+  boite: "boîte",
+  carton: "carton",
+  sachet: "sachet",
+};
 const libelleUnite = (u) => LIBELLES_UNITE[u] || "pièce";
 
 // Draws the image, or a dashed placeholder box if the file doesn't exist yet
@@ -103,8 +112,10 @@ const generateInvoicePdf = (invoice, user, res) => {
   });
 
   // Totals (below the last row)
+  // Seuil à 400 : le bloc des totaux, le timbre et la somme en lettres
+  // doivent tenir au-dessus du cachet (placé à 560)
   let totalsY = y + 20;
-  if (totalsY > 460) {
+  if (totalsY > 400) {
     doc.addPage();
     totalsY = 60;
   }
@@ -119,10 +130,37 @@ const generateInvoicePdf = (invoice, user, res) => {
   doc.text("Total TTC :", 355, totalsY + 48, { width: 95, align: "right" });
   doc.text(money(invoice.totalTTC), 455, totalsY + 48, { width: 85, align: "right" });
 
-  // PAYÉ mark (factures only)
+  // Timbre fiscal et net à payer (factures uniquement)
+  let montantFinal = Number(invoice.totalTTC || 0);
+  let finY = totalsY + 68;
   if (estFacture) {
+    const timbre = invoice.timbreFiscal ?? 1; // anciennes factures : 1 DT
+    montantFinal = Number(invoice.totalTTC || 0) + Number(timbre);
 
+    doc.font("Helvetica").fontSize(10).fillColor("#000000");
+    doc.text("Timbre fiscal :", 350, totalsY + 78, { width: 100, align: "right" });
+    doc.text(money(timbre), 455, totalsY + 78, { width: 85, align: "right" });
+
+    doc.rect(350, totalsY + 98, 195, 28).fill("#EEEEEE");
+    doc.fillColor("#000000").font("Helvetica-Bold").fontSize(12);
+    doc.text("Net à payer :", 355, totalsY + 106, { width: 95, align: "right" });
+    doc.text(money(montantFinal), 455, totalsY + 106, { width: 85, align: "right" });
+    finY = totalsY + 126;
   }
+
+  // Somme en lettres, sous les totaux
+  doc.font("Helvetica-Bold").fontSize(10).fillColor("#000000");
+  doc.text(
+    estFacture
+      ? "Arrêtée la présente facture à la somme de :"
+      : "Arrêté le présent devis à la somme de :",
+    50,
+    finY + 15,
+    { width: 495 }
+  );
+  doc.font("Helvetica").text(montantEnLettres(montantFinal), 50, finY + 30, {
+    width: 495,
+  });
 
   // Cachet (stamp) at the bottom right
   doc

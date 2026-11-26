@@ -55,6 +55,8 @@ const invoiceSchema = new mongoose.Schema(
     totalHT: Number,
     totalTVA: Number,
     totalTTC: Number,
+    timbreFiscal: { type: Number, default: 0 }, // 1 DT sur les factures
+    netAPayer: Number, // totalTTC + timbreFiscal
 
     // Paiement (factures uniquement, jamais imprimé sur le PDF)
     statutPaiement: {
@@ -89,6 +91,7 @@ invoiceSchema.pre("validate", async function () {
   this.totalHT = arrondir3(totalHT);
   this.totalTVA = arrondir3(totalTVA);
   this.totalTTC = arrondir3(totalHT + totalTVA);
+  this.netAPayer = arrondir3(this.totalTTC + (this.timbreFiscal || 0));
 });
 
 module.exports = mongoose.model("Invoice", invoiceSchema);

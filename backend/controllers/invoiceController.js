@@ -7,6 +7,7 @@ const generateInvoicePdf = require("../utils/generateInvoicePdf");
 const PREFIXES = { facture: "FAC", devis: "DEV" };
 const UNITES = ["piece", "kg", "litre", "paquet", "boite", "carton", "sachet"];
 const GARANTIES = ["cheque", "traite", "virement", "especes", "autre"];
+const TIMBRE_FISCAL = 1; // dinar, ajouté aux factures (jamais aux devis)
 
 // Numéros du type FAC-2026-0001 ou DEV-2026-0001 (repart à 1 chaque année)
 const genererNumero = async (type, date) => {
@@ -180,6 +181,7 @@ exports.createInvoice = async (req, res) => {
         numero: await genererNumero(type, dateDocument),
         date: dateDocument,
         lignes: lignesPropres,
+        timbreFiscal: type === "facture" ? TIMBRE_FISCAL : 0,
         statutPaiement: nonPaye ? "non_paye" : "paye",
         garantie: nonPaye ? garantie : "",
         datePaiementPrevue: nonPaye ? new Date(datePaiementPrevue) : undefined,

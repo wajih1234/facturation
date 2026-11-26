@@ -6,6 +6,7 @@ import { telechargerPdf } from "../api/telechargerPdf";
 import { UNITES, libelleUnite } from "../utils/unites";
 
 const TAUX_TVA = [0, 7, 13, 19];
+const TIMBRE_FISCAL = 1; // dinar, ajouté aux factures (le serveur applique la même valeur)
 const GARANTIES = [
   { valeur: "cheque", libelle: "Chèque" },
   { valeur: "traite", libelle: "Traite" },
@@ -162,6 +163,8 @@ export default function NouveauDocument() {
     totalTVA += (ht * Number(l.tauxTVA)) / 100;
   });
   const totalTTC = totalHT + totalTVA;
+  const timbre = estFacture ? TIMBRE_FISCAL : 0;
+  const netAPayer = totalTTC + timbre;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -516,8 +519,12 @@ export default function NouveauDocument() {
           <div className="ml-auto max-w-xs space-y-1 text-right text-sm">
             <p className="text-slate-600">Total HT {montant(totalHT)}</p>
             <p className="text-slate-600">TVA {montant(totalTVA)}</p>
+            <p className="text-slate-600">Total TTC {montant(totalTTC)}</p>
+            {estFacture && (
+              <p className="text-slate-600">Timbre fiscal {montant(timbre)}</p>
+            )}
             <p className="text-base font-bold text-slate-900">
-              Total TTC {montant(totalTTC)}
+              {estFacture ? "Net à payer" : "Total TTC"} {montant(netAPayer)}
             </p>
           </div>
 

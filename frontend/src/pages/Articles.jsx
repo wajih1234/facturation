@@ -9,7 +9,7 @@ const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
 const champBloque =
   "w-full cursor-not-allowed rounded-lg border-2 border-slate-300 bg-slate-200 px-3 py-2 text-sm text-slate-500 outline-none";
-  const etiquette = "mb-1 block text-sm font-medium text-slate-700";
+const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 
 // French messages for the browser's built-in validation
 const messageFrancais = (message) => ({
@@ -42,17 +42,6 @@ export default function Articles() {
     };
     charger();
   }, []);
-
-  const handleSupprimer = async (a) => {
-    if (!window.confirm(`Supprimer l'article ${a.code} (${a.designation}) et son stock ?`)) return;
-    setErreur("");
-    try {
-      await api.delete(`/articles/${a._id}`);
-      setArticles((prev) => prev.filter((x) => x._id !== a._id));
-    } catch (err) {
-      setErreur(err.response?.data?.message || "Erreur lors de la suppression");
-    }
-  };
 
   const ouvrirEdition = (a) => {
     setErreurEdition("");
@@ -191,12 +180,6 @@ export default function Articles() {
                         >
                           Modifier
                         </button>
-                        <button
-                          onClick={() => handleSupprimer(a)}
-                          className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
-                        >
-                          Supprimer
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -221,25 +204,25 @@ export default function Articles() {
             <h2 className="text-lg font-bold text-slate-900">Modifier l'article</h2>
 
             <div className="grid gap-4 sm:grid-cols-3">
-  <div>
-    <label className={etiquette}>Code</label>
-    <input
-      type="text"
-      value={edition.code}
-      readOnly
-      className={champBloque}
-    />
-  </div>
-  <div className="sm:col-span-2">
-    <label className={etiquette}>Désignation</label>
-    <input
-      type="text"
-      value={edition.designation}
-      readOnly
-      className={champBloque}
-    />
-  </div>
-</div>
+              <div>
+                <label className={etiquette}>Code</label>
+                <input
+                  type="text"
+                  value={edition.code}
+                  readOnly
+                  className={champBloque}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={etiquette}>Désignation</label>
+                <input
+                  type="text"
+                  value={edition.designation}
+                  readOnly
+                  className={champBloque}
+                />
+              </div>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
