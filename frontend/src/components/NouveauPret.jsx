@@ -8,7 +8,13 @@ const champ =
 const champLecture =
   "w-full rounded-lg border-2 border-slate-400 bg-slate-200 px-3 py-2 text-sm text-slate-700";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
-
+// Date du jour au format YYYY-MM-DD (heure locale, pas UTC)
+const aujourdhui = () => {
+  const d = new Date();
+  const mois = String(d.getMonth() + 1).padStart(2, "0");
+  const jour = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mois}-${jour}`;
+};
 // French messages for the browser's built-in validation
 const messageFrancais = (message) => ({
   onInvalid: (e) => e.target.setCustomValidity(message),
@@ -211,12 +217,20 @@ export default function NouveauPret() {
             <div>
               <label className={etiquette}>Retour prévu</label>
               <input
-                type="date"
-                value={dateRetourPrevue}
-                onChange={(e) => setDateRetourPrevue(e.target.value)}
-                {...messageFrancais("Veuillez choisir une date valide")}
-                className={champ}
-              />
+  type="date"
+  min={aujourdhui()}
+  value={dateRetourPrevue}
+  onChange={(e) => setDateRetourPrevue(e.target.value)}
+  onInvalid={(e) => {
+    if (e.target.validity.rangeUnderflow) {
+      e.target.setCustomValidity("La date de retour ne peut pas être antérieure à aujourd'hui");
+    } else {
+      e.target.setCustomValidity("Veuillez choisir une date valide");
+    }
+  }}
+  onInput={(e) => e.target.setCustomValidity("")}
+  className={champ}
+/>
             </div>
           </div>
 

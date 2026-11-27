@@ -17,7 +17,18 @@ exports.createPret = async (req, res) => {
     if (!Number.isInteger(qte) || qte < 1) {
       return res.status(400).json({ message: "La quantité doit être un entier positif" });
     }
-
+    if (dateRetourPrevue) {
+  const dateRetour = new Date(dateRetourPrevue);
+  if (isNaN(dateRetour.getTime())) {
+    return res.status(400).json({ message: "Date de retour invalide" });
+  }
+  const debutJournee = new Date();
+  debutJournee.setHours(0, 0, 0, 0);
+  if (dateRetour < debutJournee) {
+    return res.status(400).json({ message: "La date de retour ne peut pas être antérieure à aujourd'hui" });
+  }
+}
+    
     const retrait = await Stock.findOneAndUpdate(
       { article, emplacement, quantite: { $gte: qte } },
       { $inc: { quantite: -qte } }
