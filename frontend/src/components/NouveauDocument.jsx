@@ -26,7 +26,13 @@ const ligneVide = () => ({
 });
 const clientVide = { nom: "", matriculeFiscale: "", telephone: "" };
 const montant = (n) => `${Number(n || 0).toFixed(3)} DT`;
-
+// Date du jour au format YYYY-MM-DD (heure locale, pas UTC)
+const aujourdhui = () => {
+  const d = new Date();
+  const mois = String(d.getMonth() + 1).padStart(2, "0");
+  const jour = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mois}-${jour}`;
+};
 const champ =
   "w-full rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-300";
 
@@ -44,7 +50,7 @@ export default function NouveauDocument() {
   const [modeClient, setModeClient] = useState("existant"); // "existant" | "nouveau"
   const [rechercheClient, setRechercheClient] = useState(""); // texte tapé dans la recherche
   const [client, setClient] = useState(clientVide); // l'objet envoyé au backend
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [date, setDate] = useState(aujourdhui());
   const [lignes, setLignes] = useState([ligneVide()]);
   const [articles, setArticles] = useState([]);
   const [stocks, setStocks] = useState([]);
@@ -277,13 +283,21 @@ export default function NouveauDocument() {
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Date</label>
               <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-                {...messageFrancais("Veuillez choisir une date valide")}
-                className={champ}
-              />
+  type="date"
+  min={aujourdhui()}
+  value={date}
+  onChange={(e) => setDate(e.target.value)}
+  required
+  onInvalid={(e) => {
+    if (e.target.validity.rangeUnderflow) {
+      e.target.setCustomValidity("La date ne peut pas être antérieure à aujourd'hui");
+    } else {
+      e.target.setCustomValidity("Veuillez choisir une date valide");
+    }
+  }}
+  onInput={(e) => e.target.setCustomValidity("")}
+  className={champ}
+/>
             </div>
           </div>
 
@@ -356,14 +370,22 @@ export default function NouveauDocument() {
                     <label className="mb-1 block text-sm font-medium text-slate-700">
                       Date de paiement
                     </label>
-                    <input
-                      type="date"
-                      value={datePaiementPrevue}
-                      onChange={(e) => setDatePaiementPrevue(e.target.value)}
-                      required
-                      {...messageFrancais("Veuillez choisir la date de paiement")}
-                      className={champ}
-                    />
+                   <input
+  type="date"
+  min={date}
+  value={datePaiementPrevue}
+  onChange={(e) => setDatePaiementPrevue(e.target.value)}
+  required
+  onInvalid={(e) => {
+    if (e.target.validity.rangeUnderflow) {
+      e.target.setCustomValidity("La date de paiement ne peut pas être antérieure à la date du document");
+    } else {
+      e.target.setCustomValidity("Veuillez choisir la date de paiement");
+    }
+  }}
+  onInput={(e) => e.target.setCustomValidity("")}
+  className={champ}
+/>
                   </div>
                 </>
               )}

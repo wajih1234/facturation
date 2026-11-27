@@ -89,7 +89,19 @@ exports.createInvoice = async (req, res) => {
     }
 
     const dateDocument = date ? new Date(date) : new Date();
-
+    if (isNaN(dateDocument.getTime())) {
+      return res.status(400).json({ message: "Date du document invalide" });
+    }
+    const debutJournee = new Date();
+    debutJournee.setHours(0, 0, 0, 0);
+    if (dateDocument < debutJournee) {
+      return res.status(400).json({ message: "La date ne peut pas être antérieure à aujourd'hui" });
+    }
+    if (nonPaye && new Date(datePaiementPrevue) < dateDocument) {
+      return res.status(400).json({
+        message: "La date de paiement ne peut pas être antérieure à la date du document",
+      });
+    }
     // Facture uniquement : retirer les quantités vendues du stock
     const retraits = [];
     if (type === "facture") {

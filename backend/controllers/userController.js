@@ -31,7 +31,7 @@ exports.createUser = async (req, res) => {
 
     const exists = await User.findOne({ email: email.toLowerCase().trim() });
     if (exists) {
-      return res.status(400).json({ message: "This email is already used" });
+      return res.status(400).json({ message: "cet email est déja utilisé" });
     }
 
     const user = await User.create({ 
@@ -89,6 +89,6 @@ exports.deleteUser = async (req, res) => {
     }
     res.json({ message: "Utilisateur supprimé" });
   } catch (error) {
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ message: "Server erreur" });
   }
 };
