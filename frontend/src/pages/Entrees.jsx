@@ -24,8 +24,8 @@ export default function Entrees() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="flex h-full flex-col overflow-hidden bg-slate-50">
+      <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-6 py-8">
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Entrées</h1>
@@ -45,14 +45,14 @@ export default function Entrees() {
           <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{erreur}</p>
         )}
 
-        <div className="overflow-x-auto rounded-2xl bg-white shadow">
+        <div className="min-h-0 overflow-auto rounded-2xl bg-white shadow">
           {chargement ? (
             <p className="p-6 text-sm text-slate-500">Chargement...</p>
           ) : entrees.length === 0 ? (
             <p className="p-6 text-sm text-slate-500">Aucune entrée pour le moment.</p>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-100 text-slate-600">
+              <thead className="sticky top-0 z-10 bg-slate-100 text-slate-600">
                 <tr>
                   <th className="px-6 py-3 font-semibold">Dernière mise à jour</th>
                   <th className="px-6 py-3 font-semibold">Code</th>
