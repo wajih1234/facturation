@@ -9,6 +9,11 @@ const champLecture =
   "w-full rounded-lg border-2 border-slate-400 bg-slate-200 px-3 py-2 text-sm text-slate-700";
 const etiquette = "mb-1 block text-sm font-medium text-slate-700";
 
+// changer en francais 
+  const messageFrancais = (message) => ({
+  onInvalid: (e) => e.target.setCustomValidity(message),
+  onInput: (e) => e.target.setCustomValidity(""),
+});
 export default function NouveauEntree() {
   const navigate = useNavigate();
   const [code, setCode] = useState("");
@@ -135,6 +140,7 @@ export default function NouveauEntree() {
                 onChange={(e) => setPrixAchat(e.target.value)}
                 placeholder="0.000"
                 required
+                {...messageFrancais("Veuillez saisir un prix valide (0 ou plus)")}
                 className={champ}
               />
             </div>
@@ -147,6 +153,7 @@ export default function NouveauEntree() {
                 value={quantite}
                 onChange={(e) => setQuantite(e.target.value)}
                 required
+                {...messageFrancais("Veuillez saisir une quantité valide (1 ou plus)")}
                 className={champ}
               />
             </div>

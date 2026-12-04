@@ -31,7 +31,11 @@ export default function NouvelArticle() {
   // Aperçu indicatif
   const marge = Number(form.prixVente) - Number(form.prixAchat);
   const prixTTC = Number(form.prixVente) * (1 + Number(form.tauxTVA) / 100);
-
+  // changer en francais 
+  const messageFrancais = (message) => ({
+  onInvalid: (e) => e.target.setCustomValidity(message),
+  onInput: (e) => e.target.setCustomValidity(""),
+});
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErreur("");
@@ -98,6 +102,7 @@ export default function NouvelArticle() {
                 value={form.prixAchat}
                 onChange={(e) => modifier("prixAchat", e.target.value)}
                 required
+                {...messageFrancais("Veuillez saisir un prix valide (0 ou plus)")}
                 className={champ}
               />
             </div>
@@ -110,6 +115,7 @@ export default function NouvelArticle() {
                 value={form.prixVente}
                 onChange={(e) => modifier("prixVente", e.target.value)}
                 required
+                {...messageFrancais("Veuillez saisir un prix valide (0 ou plus)")}
                 className={champ}
               />
             </div>
