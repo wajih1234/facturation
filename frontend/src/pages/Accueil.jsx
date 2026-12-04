@@ -58,7 +58,7 @@ export default function Accueil() {
   if (!stats) return <p>Chargement...</p>;
 
   return (
-    <div className="min-h-screen bg-[#f6f7fb] px-6 py-5 text-[#14181f]">
+    <div className="min-h-[calc(100vh-88px)] bg-[#f6f7fb] px-6 py-5 text-[#14181f]">
   <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
     <h1 className="text-2xl font-bold">Accueil</h1>
         <span className="flex items-center gap-2 rounded-full bg-[#e6f6ec] px-4 py-2 text-sm font-semibold text-[#14663a]">
