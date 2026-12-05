@@ -4,14 +4,26 @@ const Stock = require("../models/Stock");
 // POST /api/articles - ajouter un article
 exports.createArticle = async (req, res) => {
   try {
-    const { code, designation, prixAchat, prixVente, tauxTVA, unite } = req.body;
+    const { code, designation, prixAchat, prixVente, tauxTVA, unite, stockMin, stockMax } = req.body;
 
     if (!code || !designation) {
       return res
         .status(400)
         .json({ message: "Le code et la désignation sont requis" });
     }
+    const min = Number(stockMin) || 0;
+const max = Number(stockMax) || 0;
 
+if (min < 0 || max < 0) {
+  return res
+    .status(400)
+    .json({ message: "Le stock minimum et le stock maximum doivent être positifs" });
+}
+if (max > 0 && max < min) {
+  return res
+    .status(400)
+    .json({ message: "Le stock maximum doit être supérieur ou égal au stock minimum" });
+}
     const article = await Article.create({
       code,
       designation,
@@ -19,6 +31,8 @@ exports.createArticle = async (req, res) => {
       prixVente: Number(prixVente),
       unite: unite || "piece",
       tauxTVA: tauxTVA === undefined ? 19 : Number(tauxTVA),
+       stockMin: min,
+      stockMax: max,
     });
 
     res.status(201).json(article);
@@ -64,8 +78,16 @@ exports.updateArticle = async (req, res) => {
       return res.status(404).json({ message: "Article introuvable" });
     }
 
-    const { prixAchat, prixVente, tauxTVA, unite } = req.body;
+   const { prixAchat, prixVente, tauxTVA, unite, stockMin, stockMax } = req.body;
+   
+   if (stockMin !== undefined) article.stockMin = Number(stockMin) || 0;
+   if (stockMax !== undefined) article.stockMax = Number(stockMax) || 0;
 
+   if (article.stockMax > 0 && article.stockMax < article.stockMin) {
+    return res
+    .status(400)
+    .json({ message: "Le stock maximum doit être supérieur ou égal au stock minimum" });
+}
     if (prixAchat !== undefined) article.prixAchat = Number(prixAchat);
     if (prixVente !== undefined) article.prixVente = Number(prixVente);
     if (tauxTVA !== undefined) article.tauxTVA = Number(tauxTVA);

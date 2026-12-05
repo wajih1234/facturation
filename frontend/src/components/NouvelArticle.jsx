@@ -17,6 +17,8 @@ export default function NouvelArticle() {
     prixVente: 0,
     tauxTVA: 19,
     unite: "piece",
+    stockMin: 0,
+    stockMax: 0,
   });
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
@@ -148,7 +150,37 @@ export default function NouvelArticle() {
               </select>
             </div>
           </div>
-
+      {/* some modif */}
+            <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={etiquette}>Stock minimum</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={form.stockMin}
+                onChange={(e) => modifier("stockMin", e.target.value)}
+                className={champ}
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Consommation par jour × délai de livraison
+              </p>
+            </div>
+            <div>
+              <label className={etiquette}>Stock maximum</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={form.stockMax}
+                onChange={(e) => modifier("stockMax", e.target.value)}
+                className={champ}
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Capacité maximale de stockage
+              </p>
+            </div>
+          </div>
           
 
           <div className="ml-auto max-w-xs space-y-1 text-right text-sm">

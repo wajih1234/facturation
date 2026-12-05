@@ -35,7 +35,7 @@ const STATS_PAR_TYPE = {
     ]);
     const quantites = new Map(totaux.map((t) => [String(t._id), t.total]));
 
-    const articles = await Article.find().select("_id").lean();
+    const articles = await Article.find().select("_id stockMin stockMax").lean();
 
     const compteurs = {
       total: articles.length,
@@ -46,14 +46,19 @@ const STATS_PAR_TYPE = {
     };
 
     // Chaque article est dans une seule catégorie
-    for (const a of articles) {
+        for (const a of articles) {
       const q = quantites.get(String(a._id)) || 0;
-      if (q <= 0) compteurs.enRupture++;
-      else if (q <= SEUILS.critique) compteurs.stockCritique++;
-      else if (q <= SEUILS.faible) compteurs.stockFaible++;
-      else if (q > SEUILS.surstock) compteurs.surstock++;
-    }
 
+      // Si stockMin / stockMax ne sont pas renseignés (anciens articles), on garde les seuils globaux
+      const seuilCritique = a.stockMin > 0 ? a.stockMin : SEUILS.critique;
+      const seuilFaible = a.stockMin > 0 ? a.stockMin * 1.5 : SEUILS.faible;
+      const seuilSurstock = a.stockMax > 0 ? a.stockMax : SEUILS.surstock;
+
+      if (q <= 0) compteurs.enRupture++;
+      else if (q <= seuilCritique) compteurs.stockCritique++;
+      else if (q <= seuilFaible) compteurs.stockFaible++;
+      else if (q > seuilSurstock) compteurs.surstock++;
+    }
     // Les seuils sont envoyés pour que la page affiche les vraies règles
     return { ...compteurs, seuils: SEUILS };
   },

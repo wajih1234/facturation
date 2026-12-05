@@ -53,6 +53,8 @@ export default function Articles() {
       prixVente: a.prixVente,
       tauxTVA: a.tauxTVA,
       unite: a.unite || "piece",
+      stockMin: a.stockMin || 0,
+      stockMax: a.stockMax || 0,
     });
   };
 
@@ -76,6 +78,8 @@ export default function Articles() {
         prixVente: Number(edition.prixVente),
         tauxTVA: Number(edition.tauxTVA),
         unite: edition.unite,
+        stockMin: Number(edition.stockMin),
+        stockMax: Number(edition.stockMax),
       });
       setArticles((prev) => prev.map((x) => (x._id === data._id ? data : x)));
       fermerEdition();
@@ -283,7 +287,30 @@ export default function Articles() {
                 </select>
               </div>
             </div>
-
+                          <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className={etiquette}>Stock minimum</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={edition.stockMin}
+                  onChange={(e) => modifierChamp("stockMin", e.target.value)}
+                  className={champ}
+                />
+              </div>
+              <div>
+                <label className={etiquette}>Stock maximum</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={edition.stockMax}
+                  onChange={(e) => modifierChamp("stockMax", e.target.value)}
+                  className={champ}
+                />
+              </div>
+            </div>  
             <p className="text-xs text-slate-500">
               Le stock ne se modifie pas ici : il change avec les entrées, les ventes et
               les transferts.
