@@ -17,18 +17,23 @@ exports.createPret = async (req, res) => {
     if (!Number.isInteger(qte) || qte < 1) {
       return res.status(400).json({ message: "La quantité doit être un entier positif" });
     }
-    if (dateRetourPrevue) {
-  const dateRetour = new Date(dateRetourPrevue);
-  if (isNaN(dateRetour.getTime())) {
-    return res.status(400).json({ message: "Date de retour invalide" });
-  }
-  const debutJournee = new Date();
-  debutJournee.setHours(0, 0, 0, 0);
-  if (dateRetour < debutJournee) {
-    return res.status(400).json({ message: "La date de retour ne peut pas être antérieure à aujourd'hui" });
-  }
-}
-    
+
+    // La date de retour prévue est obligatoire et ne peut pas être dans le passé
+    if (!dateRetourPrevue) {
+      return res.status(400).json({ message: "La date de retour prévue est requise" });
+    }
+    const dateRetour = new Date(dateRetourPrevue);
+    if (isNaN(dateRetour.getTime())) {
+      return res.status(400).json({ message: "Date de retour invalide" });
+    }
+    const debutJournee = new Date();
+    debutJournee.setHours(0, 0, 0, 0);
+    if (dateRetour < debutJournee) {
+      return res
+        .status(400)
+        .json({ message: "La date de retour ne peut pas être antérieure à aujourd'hui" });
+    }
+
     const retrait = await Stock.findOneAndUpdate(
       { article, emplacement, quantite: { $gte: qte } },
       { $inc: { quantite: -qte } }
@@ -39,7 +44,7 @@ exports.createPret = async (req, res) => {
       const pret = await Pret.create({
         article, emplacement, quantite: qte,
         emprunteur: emprunteur.trim(),
-        dateRetourPrevue: dateRetourPrevue || undefined,
+        dateRetourPrevue: dateRetour,
         user: req.user._id,
       });
       res.status(201).json(pret);

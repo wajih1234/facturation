@@ -1,9 +1,11 @@
 const Pret = require("../models/Pret");
-const Transfert = require("../models/Transfert");
 const Article = require("../models/Article");
+const Stock = require("../models/Stock");
 const Invoice = require("../models/Invoice");
 
-const SEUIL_STOCK_FAIBLE = 5;
+// Seuils de stock (quantité totale d'un article, tous emplacements confondus)
+// En rupture : 0 | Critique : 1 à critique | Faible : critique+1 à faible | Surstock : plus de surstock
+const SEUILS = { critique: 2, faible: 5, surstock: 100 };
 
 const STATS_PAR_TYPE = {
   D: async () => {
@@ -26,32 +28,34 @@ const STATS_PAR_TYPE = {
     };
   },
 
-  C: async () => {
-    const maintenant = new Date();
-    const debutJour = new Date(
-      maintenant.getFullYear(),
-      maintenant.getMonth(),
-      maintenant.getDate()
-    );
-    const il7Jours = new Date(debutJour);
-    il7Jours.setDate(il7Jours.getDate() - 6);
-    const debutMois = new Date(maintenant.getFullYear(), maintenant.getMonth(), 1);
-
-    return {
-      aujourdhui: await Transfert.countDocuments({ createdAt: { $gte: debutJour } }),
-      sept_jours: await Transfert.countDocuments({ createdAt: { $gte: il7Jours } }),
-      ceMois: await Transfert.countDocuments({ createdAt: { $gte: debutMois } }),
-    };
-  },
-
   B: async () => {
-    return {
-      total: await Article.countDocuments(),
-      enRupture: await Article.countDocuments({ quantite: 0 }),
-      stockFaible: await Article.countDocuments({
-        quantite: { $gt: 0, $lte: SEUIL_STOCK_FAIBLE },
-      }),
+    // Quantité totale par article = somme de ses lignes de stock (tous emplacements)
+    const totaux = await Stock.aggregate([
+      { $group: { _id: "$article", total: { $sum: "$quantite" } } },
+    ]);
+    const quantites = new Map(totaux.map((t) => [String(t._id), t.total]));
+
+    const articles = await Article.find().select("_id").lean();
+
+    const compteurs = {
+      total: articles.length,
+      enRupture: 0,
+      stockCritique: 0,
+      stockFaible: 0,
+      surstock: 0,
     };
+
+    // Chaque article est dans une seule catégorie
+    for (const a of articles) {
+      const q = quantites.get(String(a._id)) || 0;
+      if (q <= 0) compteurs.enRupture++;
+      else if (q <= SEUILS.critique) compteurs.stockCritique++;
+      else if (q <= SEUILS.faible) compteurs.stockFaible++;
+      else if (q > SEUILS.surstock) compteurs.surstock++;
+    }
+
+    // Les seuils sont envoyés pour que la page affiche les vraies règles
+    return { ...compteurs, seuils: SEUILS };
   },
 
   A: async (user) => {
