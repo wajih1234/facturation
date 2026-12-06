@@ -190,7 +190,18 @@ export default function NouveauDocument() {
         garantie: nonPaye ? garantie : undefined,
         datePaiementPrevue: nonPaye ? datePaiementPrevue : undefined,
       });
-      await telechargerPdf(data);
+            await telechargerPdf(data);
+
+      // Alertes de stock envoyées par le serveur (factures uniquement)
+      if (data.alertesStock && data.alertesStock.length > 0) {
+        const messages = data.alertesStock.map((a) =>
+          a.niveau === "rupture"
+            ? `• ${a.designation} (${a.code}) : rupture de stock`
+            : `• ${a.designation} (${a.code}) : stock critique, ${a.quantite} restant(s) pour un minimum de ${a.stockMin}`
+        );
+        window.alert(`Attention, stock à réapprovisionner :\n\n${messages.join("\n")}`);
+      }
+
       navigate("/invoices");
     } catch (err) {
       setErreur(err.response?.data?.message || "Une erreur est survenue");

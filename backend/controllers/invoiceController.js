@@ -204,7 +204,29 @@ exports.createInvoice = async (req, res) => {
       throw err;
     }
 
-    res.status(201).json(invoice);
+    // Alertes de stock : articles vendus tombés à 0 ou sous leur stock minimum
+    const alertesStock = [];
+    if (type === "facture") {
+      const idsArticles = [...new Set(retraits.map((r) => String(r.article)))];
+      for (const id of idsArticles) {
+        const art = await Article.findById(id)
+          .select("code designation stockMin")
+          .lean();
+        if (!art) continue;
+
+        const lignesStock = await Stock.find({ article: id }).lean();
+        const total = lignesStock.reduce((somme, l) => somme + l.quantite, 0);
+        const min = art.stockMin || 0;
+
+        if (total <= 0) {
+          alertesStock.push({ code: art.code, designation: art.designation, quantite: total, niveau: "rupture" });
+        } else if (min > 0 && total <= min) {
+          alertesStock.push({ code: art.code, designation: art.designation, quantite: total, niveau: "critique", stockMin: min });
+        }
+      }
+    }
+
+    res.status(201).json({ ...invoice.toObject(), alertesStock });
   } catch (error) {
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: error.message });
